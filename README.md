@@ -41,7 +41,9 @@ python generate_pr02_color_figures.py
 python build_pr02_report.py
 ```
 
-Final-report analyses (seeds, training-only thresholds, TTL/proto ablation, near-duplicate audit, Fuzzers miss analysis) are run stage by stage, then summarised:
+**One command for the final report:** `python reproduce_all.py` runs every stage below in order and rebuilds all final tables and figures (about 1–2 hours on two CPU cores). For exact versions use `pip install -r requirements-lock.txt` (Python 3.13).
+
+Final-report analyses (seeds, training-only thresholds, TTL/proto ablation, near-duplicate audit, Fuzzers miss analysis, Isolation Forest baseline, significance tests, engineered-feature checks) can also be run stage by stage:
 
 ```bash
 python run_final.py --stage seeds        # seed-42 E1/E2 with CV (also defines selected hyperparameters)
@@ -51,6 +53,9 @@ python run_final.py --stage ablation
 python run_final.py --stage neardup
 python run_final.py --stage seeds_fixed  # seeds 1-6 and 8 for RF and XGBoost
 python run_final.py --stage errors
+python run_final.py --stage iforest      # normal-only Isolation Forest baseline and hybrid with XGBoost
+python run_final.py --stage stats        # McNemar tests and bootstrap CIs
+python run_final.py --stage features     # engineered-feature AUCs and with/without ablation
 python time_models.py
 python summarize_final.py                # results/final/report_data.json and figures/final/
 ```
@@ -76,6 +81,7 @@ The notebook is still useful for reading the exploratory work and the initial Lo
 - `figures/` — figures from the original notebook and generated PR02 figures. The `pr02/` subfolder contains color and monochrome variants.
 - `results/` — saved notebook results and PR02 machine-readable outputs. `results/pr02/E1_overall.csv` and `E2_loaco.csv` are the main result tables; `run_manifest.json` records the run configuration, and the false-negative file supports further error review.
 - `requirements.txt` — Python dependencies used by the workflow.
+- `reproduce_all.py` and `requirements-lock.txt` — one-command rebuild of the final results with pinned package versions.
 - `run_final.py`, `summarize_final.py`, `time_models.py` — final-report analyses (seeds, thresholds, ablation, near-duplicate audit, Fuzzers miss analysis, timing) and the script that builds the final tables and figures.
 - `results/final/` and `figures/final/` — outputs of the final-report analyses; `report_data.json` holds every number quoted in the report.
 - `DSAI310_Final_Report_F2400202_F2400204_F2400231.docx` / `.pdf` — the final report.

@@ -358,10 +358,133 @@ def stage_errors(tr, te, seed=42):
     log("errors done")
 
 
+# ---------------------------------------------------------------- normal-only anomaly baseline (Isolation Forest)
+def stage_iforest(tr, te, seed=42):
+    """Isolation Forest fitted on normal training flows only, so it never sees any attack category.
+    Threshold rule fixed in advance: the 99th or 95th percentile of anomaly scores on a held-back 20% of
+    normal training flows (training data only). Also tested as a second layer next to XGBoost (alert if either fires)."""
+    from sklearn.ensemble import IsolationForest
+    normal = tr[tr[base.TARGET] == 0]
+    fit_part, val_part = train_test_split(normal, test_size=0.2, random_state=seed)
+    prep = base.FlowFeatures().fit(fit_part)
+    iso = IsolationForest(n_estimators=300, max_samples=4096, random_state=seed, n_jobs=1)
+    t = time.perf_counter(); iso.fit(prep.transform(fit_part)); fit_s = time.perf_counter() - t
+    sv = -iso.score_samples(prep.transform(val_part))      # higher = more anomalous
+    st = -iso.score_samples(prep.transform(te))
+    probs = pd.read_parquet(OUT / "seed42_probs.parquet")
+    rows = []
+    for rule, q in [("val_p99", 0.99), ("val_p95", 0.95)]:
+        thr = float(np.quantile(sv, q))
+        flag = st >= thr
+        nmask = (te[base.CATEGORY] == "Normal").to_numpy()
+        for cat in ["All"] + CATS:
+            if cat == "All":
+                amask = (te[base.TARGET] == 1).to_numpy()
+                xg = probs[(probs.exp == "E1") & (probs.model == "XGBoost")].set_index("test_row").prob.loc[te.index].to_numpy() >= .5
+                xg_norm = xg[nmask]; xg_att = xg[amask]
+            else:
+                amask = (te[base.CATEGORY] == cat).to_numpy()
+                sub = heldout(tr, te, cat)[1]
+                p = probs[(probs.exp == "E2") & (probs.model == "XGBoost") & (probs.heldout == cat)].set_index("test_row").prob
+                xg_att = p.loc[te.index[amask]].to_numpy() >= .5
+                xg_norm = p.loc[te.index[nmask]].to_numpy() >= .5
+            rows.append({"rule": rule, "threshold": thr, "heldout": cat, "n": int(amask.sum()),
+                         "if_recall": float(flag[amask].mean()), "if_fpr": float(flag[nmask].mean()),
+                         "xgb_recall": float(xg_att.mean()), "xgb_fpr": float(xg_norm.mean()),
+                         "hybrid_recall": float((flag[amask] | xg_att).mean()),
+                         "hybrid_fpr": float((flag[nmask] | xg_norm).mean()),
+                         "val_fpr": float((sv >= thr).mean()), "fit_s": fit_s})
+    pd.DataFrame(rows).to_csv(OUT / "iforest_results.csv", index=False)
+    # where do the normal false alarms come from?
+    flag = st >= float(np.quantile(sv, 0.99)); nm = (te[base.CATEGORY] == "Normal").to_numpy()
+    s254 = (te.sttl == 254).to_numpy()
+    pd.DataFrame([{"normal_flagged": int((flag & nm).sum()), "share_with_sttl254": float(s254[flag & nm].mean()),
+                   "fpr_sttl254": float(flag[nm & s254].mean()), "fpr_other": float(flag[nm & ~s254].mean())}]
+                 ).to_csv(OUT / "iforest_fp_profile.csv", index=False)
+    log("iforest done")
+
+
+# ---------------------------------------------------------------- significance of model differences
+def stage_stats(tr, te, seed=42, B=1000):
+    """McNemar tests on paired E1 test predictions and bootstrap 95% CIs for metric differences."""
+    from scipy.stats import chi2
+    probs = pd.read_parquet(OUT / "seed42_probs.parquet")
+    y = te[base.TARGET].to_numpy()
+    P = {m: probs[(probs.exp == "E1") & (probs.model == m)].set_index("test_row").prob.loc[te.index].to_numpy() >= .5
+         for m in MODELS}
+    rng = np.random.default_rng(seed)
+    idx = [rng.integers(0, len(y), len(y)) for _ in range(B)]
+    def metr(pred, yy):
+        tp = (pred & (yy == 1)).sum(); fp = (pred & (yy == 0)).sum(); fn = (~pred & (yy == 1)).sum(); tn = (~pred & (yy == 0)).sum()
+        return {"f1": 2 * tp / (2 * tp + fp + fn), "fpr": fp / (fp + tn), "recall": tp / (tp + fn)}
+    rows = []
+    for a, b in [("XGBoost", "Random Forest"), ("XGBoost", "Logistic Regression"), ("Random Forest", "Logistic Regression")]:
+        ca = P[a] == y; cb = P[b] == y
+        n01 = int((ca & ~cb).sum()); n10 = int((~ca & cb).sum())
+        stat = (abs(n01 - n10) - 1) ** 2 / (n01 + n10)
+        pval = float(chi2.sf(stat, 1))
+        boots = {k: [] for k in ["f1", "fpr", "recall"]}
+        for ii in idx:
+            ma, mb = metr(P[a][ii], y[ii]), metr(P[b][ii], y[ii])
+            for k in boots: boots[k].append(ma[k] - mb[k])
+        full_a, full_b = metr(P[a], y), metr(P[b], y)
+        row = {"a": a, "b": b, "a_right_b_wrong": n01, "a_wrong_b_right": n10, "mcnemar_chi2": stat, "p_value": pval}
+        for k in boots:
+            row[f"d_{k}"] = full_a[k] - full_b[k]
+            row[f"d_{k}_lo"], row[f"d_{k}_hi"] = [float(x) for x in np.percentile(boots[k], [2.5, 97.5])]
+        rows.append(row)
+    pd.DataFrame(rows).to_csv(OUT / "model_significance.csv", index=False)
+    # Fuzzers E2: RF vs XGBoost on the same held-out flows
+    f = {m: probs[(probs.exp == "E2") & (probs.model == m) & (probs.heldout == "Fuzzers")].set_index("test_row").prob for m in MODELS}
+    fz_idx = te.index[(te[base.CATEGORY] == "Fuzzers").to_numpy()]
+    ra = f["Random Forest"].loc[fz_idx].to_numpy() >= .5; xb = f["XGBoost"].loc[fz_idx].to_numpy() >= .5
+    n01 = int((ra & ~xb).sum()); n10 = int((~ra & xb).sum())
+    stat = (abs(n01 - n10) - 1) ** 2 / (n01 + n10)
+    pd.DataFrame([{"rf_only": n01, "xgb_only": n10, "chi2": stat, "p_value": float(chi2.sf(stat, 1))}]).to_csv(OUT / "fuzzers_rf_vs_xgb.csv", index=False)
+    log("stats done")
+
+
+# ---------------------------------------------------------------- engineered features
+ENG = ["byte_ratio", "pkt_ratio", "bytes_per_pkt", "no_response"]
+
+
+def stage_features(tr, te, seed=42):
+    """(1) Training-only univariate ROC-AUC of each engineered feature and its raw inputs (normal vs attack).
+    (2) LR and XGBoost E1/E2 with and without the four engineered features (seed-42 hyperparameters)."""
+    from sklearn.metrics import roc_auc_score
+    x = base.FlowFeatures()._engineer(tr); y = tr[base.TARGET].to_numpy()
+    rows = []
+    for c in ENG + ["sbytes", "dbytes", "spkts", "dpkts"]:
+        auc = roc_auc_score(y, x[c].astype(float))
+        rows.append({"feature": c, "engineered": c in ENG, "auc": float(max(auc, 1 - auc)),
+                     "attack_median": float(x.loc[y == 1, c].median()), "normal_median": float(x.loc[y == 0, c].median())})
+    pd.DataFrame(rows).to_csv(OUT / "engineered_feature_auc.csv", index=False)
+    orig = base.FlowFeatures._engineer
+    def no_eng(self, X):
+        return X.drop(columns=[c for c in [base.ID, base.CATEGORY, base.TARGET] if c in X.columns]).copy()
+    P = seed42_params(); res = []
+    for variant in ["with_engineered", "without_engineered"]:
+        base.FlowFeatures._engineer = orig if variant == "with_engineered" else no_eng
+        for model in ["Logistic Regression", "XGBoost"]:
+            for cat in ["All"] + CATS:
+                trc, sub = (tr, te) if cat == "All" else heldout(tr, te, cat)
+                _, p, m = fit_fixed(model, trc, sub, seed, P[(model, cat)])
+                if cat == "All":
+                    rec = m["recall"]
+                else:
+                    cm = (sub[base.CATEGORY] == cat).to_numpy(); rec = float((p[cm] >= .5).mean())
+                res.append({"variant": variant, "model": model, "heldout": cat, "recall": rec, "fpr": m["fpr"],
+                            "f1": m["f1"] if cat == "All" else np.nan, "roc_auc": m["roc_auc"]})
+            log(f"features {variant} {model}")
+            pd.DataFrame(res).to_csv(OUT / "engineered_feature_ablation.csv", index=False)
+    base.FlowFeatures._engineer = orig
+    log("features done")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", required=True, choices=["seeds", "probs42", "seeds_fixed", "threshold", "ablation", "neardup", "errors"])
+    ap.add_argument("--stage", required=True, choices=["seeds", "probs42", "seeds_fixed", "iforest", "stats", "features", "threshold", "ablation", "neardup", "errors"])
     a = ap.parse_args()
     tr, te = data()
-    {"seeds": stage_seeds, "probs42": stage_probs42, "seeds_fixed": stage_seeds_fixed, "threshold": stage_threshold, "ablation": stage_ablation,
+    {"seeds": stage_seeds, "probs42": stage_probs42, "iforest": stage_iforest, "stats": stage_stats, "features": stage_features, "seeds_fixed": stage_seeds_fixed, "threshold": stage_threshold, "ablation": stage_ablation,
      "neardup": stage_neardup, "errors": stage_errors}[a.stage](tr, te)

@@ -1,0 +1,9 @@
+# Exact versions used for the final-report run (Python 3.13). Install with: pip install -r requirements-lock.txt
+pandas==3.0.5
+numpy==2.5.3
+scikit-learn==1.9.1
+xgboost==3.4.1
+scipy==1.18.1
+matplotlib==3.11.2
+pyarrow==26.0.1
+seaborn==0.13.2

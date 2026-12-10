@@ -129,6 +129,12 @@ out["sttl"] = {"train_normal_254": float((tr_raw[tr_raw.label == 0].sttl == 254)
                "test_normal_254": float((te[te.label == 0].sttl == 254).mean()),
                "train_attack_254": float((tr_raw[tr_raw.label == 1].sttl == 254).mean())}
 out["timing"] = {r["model"]: r for r in json.load(open(F / "timing.json"))}
+out["iforest"] = pd.read_csv(F / "iforest_results.csv").to_dict("records")
+out["iforest_fp"] = pd.read_csv(F / "iforest_fp_profile.csv").to_dict("records")[0]
+out["significance"] = pd.read_csv(F / "model_significance.csv").to_dict("records")
+out["fuzz_rf_xgb"] = pd.read_csv(F / "fuzzers_rf_vs_xgb.csv").to_dict("records")[0]
+out["eng_auc"] = pd.read_csv(F / "engineered_feature_auc.csv").to_dict("records")
+out["eng_ablation"] = pd.read_csv(F / "engineered_feature_ablation.csv").to_dict("records")
 open(F / "report_data.json", "w").write(json.dumps(out, indent=1).replace("NaN", "null"))
 
 # ================= figures
