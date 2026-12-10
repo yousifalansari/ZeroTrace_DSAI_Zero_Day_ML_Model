@@ -13,7 +13,7 @@ The experiment runner expects the official training and test partitions in `data
 | `data/train.csv` | 175,341 | 45 | `bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa` |
 | `data/test.csv` | 82,332 | 45 | `734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559` |
 
-To replace or restore the dataset, download the official UNSW-NB15 files from **[insert official download link here]**. A mirror is available at **[insert mirror link here]**. Download and extract the files, then put the compatible training and test partition CSVs in `data/`, named exactly `train.csv` and `test.csv`. Use the 175,341-row partition as `train.csv` and the 82,332-row partition as `test.csv`; some source archives use confusing filenames, so check row counts rather than relying on filenames. The runner checks the partition dimensions and category counts before training. The SHA-256 values above identify the versions used for the reported results.
+To replace or restore the dataset, download the official UNSW-NB15 files from the UNSW Research page (https://research.unsw.edu.au/projects/unsw-nb15-dataset). A mirror is available at Kaggle (https://www.kaggle.com/datasets/dhoogla/unswnb15). Download and extract the files, then put the compatible training and test partition CSVs in `data/`, named exactly `train.csv` and `test.csv`. Use the 175,341-row partition as `train.csv` and the 82,332-row partition as `test.csv`; some source archives use confusing filenames, so check row counts rather than relying on filenames. The runner checks the partition dimensions and category counts before training. The SHA-256 values above identify the versions used for the reported results.
 
 Three large raw corpus files were removed from the working tree to keep the repository smaller:
 
@@ -41,6 +41,22 @@ python generate_pr02_color_figures.py
 python build_pr02_report.py
 ```
 
+Final-report analyses (seeds, training-only thresholds, TTL/proto ablation, near-duplicate audit, Fuzzers miss analysis) are run stage by stage, then summarised:
+
+```bash
+python run_final.py --stage seeds        # seed-42 E1/E2 with CV (also defines selected hyperparameters)
+python run_final.py --stage probs42      # per-record seed-42 probabilities
+python run_final.py --stage threshold
+python run_final.py --stage ablation
+python run_final.py --stage neardup
+python run_final.py --stage seeds_fixed  # seeds 1-6 and 8 for RF and XGBoost
+python run_final.py --stage errors
+python time_models.py
+python summarize_final.py                # results/final/report_data.json and figures/final/
+```
+
+Set `FINAL_NJOBS=1` when running stages side by side on a small machine.
+
 On macOS, XGBoost may also need the OpenMP runtime: `brew install libomp`. The runner uses seed 42 for the primary results and repeats the experiments with seeds 7 and 21. It performs three-fold stratified cross-validation, keeps the test threshold at 0.5, and writes metrics, data checks, and a run manifest to `results/pr02/`. The manifest records dataset hashes, software versions, row counts, model names, and settings.
 
 The notebook is still useful for reading the exploratory work and the initial Logistic Regression workflow. It does not contain the Random Forest and XGBoost experiment cells; those report results come from `run_pr02.py`. The notebook's saved Fuzzers holdout preview for Logistic Regression is 0.487. The runner's corresponding seed-42 result is 0.488783, rounded to 0.489. These values come from distinct workflows and are documented separately; the current project files do not verify a 0.494 result.
@@ -60,9 +76,12 @@ The notebook is still useful for reading the exploratory work and the initial Lo
 - `figures/` — figures from the original notebook and generated PR02 figures. The `pr02/` subfolder contains color and monochrome variants.
 - `results/` — saved notebook results and PR02 machine-readable outputs. `results/pr02/E1_overall.csv` and `E2_loaco.csv` are the main result tables; `run_manifest.json` records the run configuration, and the false-negative file supports further error review.
 - `requirements.txt` — Python dependencies used by the workflow.
+- `run_final.py`, `summarize_final.py`, `time_models.py` — final-report analyses (seeds, thresholds, ablation, near-duplicate audit, Fuzzers miss analysis, timing) and the script that builds the final tables and figures.
+- `results/final/` and `figures/final/` — outputs of the final-report analyses; `report_data.json` holds every number quoted in the report.
+- `DSAI310_Final_Report_F2400202_F2400204_F2400231.docx` / `.pdf` — the final report.
 
 ## How to read the results
 
 E1 is the conventional reference experiment, in which all attack categories appear in training. E2 leaves one attack category out of training and evaluates that category alongside normal test traffic. Results include attack recall and false-positive rate because recall by itself does not show the alert burden. The exact-vector sensitivity analysis removes held-out records whose feature vectors match records in the remaining training data; it does not identify near-duplicates or prove that an attack is genuinely novel.
 
-The course report discusses the high false-positive rates, differences between the official partitions, small category counts (including 44 Worms test records), the limited three-seed sensitivity check, and the limits of label-based holdouts. The results should be described as category-holdout benchmark evidence, not as proof of operational zero-day protection. PR02 contribution entries still need confirmation from the team before submission.
+The course report discusses the high false-positive rates, differences between the official partitions, small category counts (including 44 Worms test records), the ten-seed stability check, training-only threshold selection, TTL/proto ablation, near-duplicate audit, and the limits of label-based holdouts. The results should be described as category-holdout benchmark evidence, not as proof of operational zero-day protection. The final report records each member's contributions.
