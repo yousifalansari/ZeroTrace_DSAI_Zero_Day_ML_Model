@@ -64,7 +64,7 @@ Set `FINAL_NJOBS=1` when running stages side by side on a small machine.
 
 On macOS, XGBoost may also need the OpenMP runtime: `brew install libomp`. The runner uses seed 42 for the primary results and repeats the experiments with seeds 7 and 21. It performs three-fold stratified cross-validation, keeps the test threshold at 0.5, and writes metrics, data checks, and a run manifest to `results/pr02/`. The manifest records dataset hashes, software versions, row counts, model names, and settings.
 
-The notebook is still useful for reading the exploratory work and the initial Logistic Regression workflow. It does not contain the Random Forest and XGBoost experiment cells; those report results come from `run_pr02.py`. The notebook's saved Fuzzers holdout preview for Logistic Regression is 0.487. The runner's corresponding seed-42 result is 0.488783, rounded to 0.489. These values come from distinct workflows and are documented separately; the current project files do not verify a 0.494 result.
+The notebook records the exploratory analysis and the initial Logistic Regression workflow. The Random Forest and XGBoost experiments, and all final-report analyses, come from `run_pr02.py` and `run_final.py`.
 
 ## What's in the repository
 
