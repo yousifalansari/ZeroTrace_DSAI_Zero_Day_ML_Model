@@ -1,6 +1,6 @@
 Supervised network intrusion detectors report near-perfect accuracy on UNSW-NB15, but these closed-set scores do
-not show whether a detector flags an attack family it has never seen. We train Logistic Regression, Random Forest
-and XGBoost binary detectors on the official UNSW-NB15 partitions and compare a conventional test (E1) with a
+not show whether a detector flags an attack family it has never seen. Logistic Regression, Random Forest and
+XGBoost binary detectors are trained on the official UNSW-NB15 partitions, and a conventional test (E1) is compared with a
 leave-one-attack-category-out test (E2), over \NumSeeds{} seeds with leakage-free preprocessing and
 cross-validation. All models detect \NumLRERecall{}--\NumXGBERecall{} of attacks in E1, and eight of the nine
 attack families remain detectable when held out (mean held-out recall \NumXGBSeedEtwo{} for XGBoost). Fuzzers is

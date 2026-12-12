@@ -1,7 +1,7 @@
 % ---------------------------------------------------------------- Sections VI-VIII and references
 \section{Ethical Considerations}\label{sec:ethics}
 \subsection{Data Source, Permission and Privacy}
-UNSW-NB15 is published by UNSW Canberra for research use with a request to cite the authors, which we do
+UNSW-NB15 is published by UNSW Canberra for research use with a request to cite the authors, which this report does
 \cite{moustafa2015,unsw}. The traffic was generated in a cyber-range testbed, and the partition files contain flow
 statistics only, with no payloads, IP addresses or personal data, so no individual's consent is involved. Applying
 the same method to a real organisation's traffic would need a lawful basis, data minimisation and access control,
@@ -17,7 +17,7 @@ particular hosts, operating systems or device types could be flagged again and a
 A false negative lets an intrusion continue unnoticed. A false positive costs analyst time, and an E1 FPR of
 \NumXGBEFpr{}--\NumLREFpr{} at the default threshold would bury real alerts (alert fatigue). Neither error should trigger automatic blocking of a user or host. These results
 must not be presented as zero-day protection, and a model like these should support analyst decisions rather than
-replace them. The error analysis shows which traffic evades the models; we report it only as aggregate flow
+replace them. The error analysis shows which traffic evades the models; it is reported only as aggregate flow
 statistics, as the research literature does.
 
 \subsection{Steps Taken to Reduce the Risks}
@@ -50,20 +50,20 @@ proofreading \\
 
 The evidence is in three places: the shared GitHub repository \cite{repo}, which records every code, result,
 report and poster commit with its author and date (Appendix~\ref{app:task}); the log of the ten team meetings
-(Appendix~\ref{app:log}); and the section ownership and peer review recorded in the two progress reports. Yousif reviewed Sayed's first version of the extended experiments
-(December 10), found that its seed runs mixed settings from different experiment versions, and rewrote the runner
-so that every run follows one protocol, keeping Sayed's anomaly baseline and significance tests. Ahmed proofread
-the integrated report, and each section was reviewed by a member other than its author.
+(Appendix~\ref{app:log}); and the section ownership and peer review recorded in the two progress reports. All
+experiments were run through one integrated workflow: a shared package for data checks, pipeline and models, one
+runner applying the same protocol to every run, and scripts that generate every reported number and figure. Each report section was reviewed by a member other than its author, and the
+integrated report was proofread before submission.
 
 The research question, target, models and E1/E2 design are unchanged from the proposal. In scope, the
-data-quality findings led us to add duplicate and conflicting-label cleaning, the overlap audits, the TTL and
-protocol ablation, training-only thresholds, ten-seed repeats with significance tests and the anomaly baseline; a
-temporal or cross-dataset test was dropped because the partitions carry no usable time or network metadata. In
-roles, the proposal had Ahmed leading model implementation and Sayed leading the results analysis, final report
-and presentation. Model implementation moved to Yousif, who already owned the data pipeline, so that one codebase
-covered preprocessing, models and evaluation, and Yousif also led the analysis, report integration and poster.
-Sayed kept the literature review and references and took the anomaly baseline and significance tests, and Ahmed
-took the problem framing, methodology text, meeting log and proofreading.
+data-quality findings led to the addition of duplicate and conflicting-label cleaning, the overlap audits, the
+TTL and protocol ablation, training-only thresholds, ten-seed repeats with significance tests and the anomaly
+baseline; a temporal or cross-dataset test was dropped because the partitions carry no usable time or network
+metadata. In roles, the proposal assigned model implementation to Ahmed Hazeem and the results analysis, final
+report and presentation to Sayed Ahmed. Model implementation moved to Yousif Alansari, who already owned the data
+pipeline, so that one codebase covered preprocessing, models and evaluation; he also led the analysis, report
+integration and poster. Sayed Ahmed kept the literature review and references and took the anomaly baseline and
+significance tests, and Ahmed Hazeem took the problem framing, methodology text, meeting log and proofreading.
 
 \section{Conclusion and Future Work}\label{sec:conclusion}
 \input{conclusion.tex}

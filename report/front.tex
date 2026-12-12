@@ -8,20 +8,20 @@ score gives false confidence and an unfamiliar family passes as normal traffic. 
 well. Every normal flow flagged as an attack is an alert that an analyst must clear, so a detector with high
 recall and a high false-positive rate (FPR) can be unusable in a security operations centre.
 
-The problem we study is whether a classical binary classifier, trained on normal traffic and a set of known attack
+The problem studied is whether a classical binary classifier, trained on normal traffic and a set of known attack
 families, still labels flows from a family it never saw as malicious, and how far its scores fall compared with
-the conventional test. We had four objectives: (1) measure binary detection when each attack category in turn is
+the conventional test. The project had four objectives: (1) measure binary detection when each attack category in turn is
 left out of training (leave-one-attack-category-out, LOACO); (2) compare a Logistic Regression (LR) baseline with
 Random Forest (RF) and XGBoost on identical data; (3) compare per-category recall in the conventional and held-out
 settings together with the false-alarm rate; and (4) find where and why held-out attacks are missed.
 
 The scope is the official UNSW-NB15 training and testing partitions \cite{moustafa2015,unsw}, binary labels
 (normal or attack), and three classical model families. Holding out a category label is a controlled proxy for
-novelty. It does not hold out a time period, network, campaign or device, so our results are category-held-out
+novelty. It does not hold out a time period, network, campaign or device, so the results are category-held-out
 benchmark evidence and cannot prove operational zero-day protection.
 
-Our contribution is a matched, per-category comparison of conventional (E1) and held-out (E2) recall and FPR for
-three models, repeated over \NumSeeds{} seeds with full cross-validation. We add thresholds chosen on
+The contribution is a matched, per-category comparison of conventional (E1) and held-out (E2) recall and FPR for
+three models, repeated over \NumSeeds{} seeds with full cross-validation, together with thresholds chosen on
 training-only validation data, audits of exact and near-duplicate overlap and of testbed shortcuts (TTL and
 protocol), a normal-only anomaly baseline, and an analysis of the missed flows. In short, the approach is to clean the training partition, fit a leakage-free pipeline inside every
 cross-validation fold, train each model with and without each attack family, and score all runs on the untouched
@@ -67,9 +67,9 @@ Study & Setting & Main result & Use in this project \\
 Prior holdout studies used cross-validation on the full 2.54M-record corpus \cite{sarhan2023} or averaged over
 many removals \cite{uddin2024}. None compares, on the official partitions, a model's held-out recall for each
 category with its closed-set recall for the same category, alongside the false-alarm rate. LR and gradient
-boosting, common in closed-set comparisons \cite{ajagbe2024}, are rarely tested on held-out families. We
-therefore take the models from the closed-set literature and the protocol from the holdout literature, report
-results per category as \cite{sarhan2023} motivates, test whether Fuzzers is again the hard case, and add the
+boosting, common in closed-set comparisons \cite{ajagbe2024}, are rarely tested on held-out families. This
+project therefore takes the models from the closed-set literature and the protocol from the holdout literature,
+reports results per category as \cite{sarhan2023} motivates, tests whether Fuzzers is again the hard case, and adds the
 overlap, shortcut and threshold audits that the earlier studies did not report.
 
 \section{Dataset and Data Preparation}\label{sec:data}
@@ -77,12 +77,12 @@ overlap, shortcut and threshold audits that the earlier studies did not report.
 UNSW-NB15 was generated in the UNSW Canberra Cyber Range with the IXIA PerfectStorm tool, which mixes real normal
 traffic with synthetic attacks. Argus, Bro-IDS and twelve further algorithms turned about 100\,GB of packet
 captures into flow records \cite{moustafa2015}. The authors publish the data for research use and provide official
-training and testing partitions \cite{unsw}, also mirrored on Kaggle \cite{kaggle}. We use these partitions
-(\NumTrainRows{} and \NumTestRows{} records), store them in the repository's \texttt{data/} folder, and check their
-shape, per-category counts and SHA-256 digests before every run. Each record has an identifier, 42 flow attributes
+training and testing partitions \cite{unsw}, also mirrored on Kaggle \cite{kaggle}. These partitions
+(\NumTrainRows{} and \NumTestRows{} records) are stored in the repository's \texttt{data/} folder; their
+shape, per-category counts and SHA-256 digests are checked before every run. Each record has an identifier, 42 flow attributes
 (39 numeric; \texttt{proto}, \texttt{service} and \texttt{state} categorical), the attack category
 \texttt{attack\_cat} (Normal or one of nine families) and the binary \texttt{label}. The target is
-\texttt{label}. We use \texttt{attack\_cat} only to build holdouts and per-category breakdowns; like the
+\texttt{label}. \texttt{attack\_cat} is used only to build holdouts and per-category breakdowns; like the
 identifier, it never enters a model.
 
 \subsection{Exploratory Analysis}
@@ -179,12 +179,12 @@ fair lower reference. RF (100 trees, balanced-subsample weights, maximum depth $
 (150 trees, learning rate 0.08, subsample and column sample 0.9, histogram method, depth $\in\{4,6\}$,
 positive-class weight equal to the normal/attack ratio of the run's training data) are the selected non-linear
 models, because both led closed-set comparisons \cite{ajagbe2024} and handle skewed, mixed-type tabular features
-without distributional assumptions. We weight classes instead of oversampling, because synthetic attacks could
+without distributional assumptions. Classes are weighted instead of oversampled, because synthetic attacks could
 only be built from the seen categories and would add nothing about an unseen one.
 
 \subsection{Experimental Design}
 E1 is the reference experiment: train on all cleaned training rows and test on the full official test set. E2 is
-the LOACO experiment. For each attack category $C$, we remove $C$ from training and test on the 37,000 normal test
+the LOACO experiment. For each attack category $C$, $C$ is removed from training and the model is tested on the 37,000 normal test
 flows plus all test flows of $C$. Recall on $C$ is the share of $C$ flagged as attack, and FPR is measured on the
 normal flows (Fig.~\ref{fig:workflow}). The generalisation gap for $C$ is its E1 recall minus its E2 recall for
 the same model.
@@ -199,20 +199,20 @@ official test labels are used only for final scoring.}
 \subsection{Validation Strategy and Metrics}
 Hyperparameters are chosen by 3-fold stratified cross-validation on F1 within each run's training data, so the
 held-out category is never seen during tuning, and the official test set is used only once per run for scoring.
-The test threshold is fixed at 0.5. For E1 we report accuracy, precision, recall, F1, FPR, ROC-AUC and average
-precision (AP). For E2 we report recall with 95\% Wilson intervals and normal FPR. Recall and FPR are the main
+The test threshold is fixed at 0.5. E1 is scored by accuracy, precision, recall, F1, FPR, ROC-AUC and average
+precision (AP). E2 is scored by recall with 95\% Wilson intervals and normal FPR. Recall and FPR are the main
 measures because they map directly to missed intrusions and to analyst workload. Every E1 and E2 run is repeated
 for \NumSeeds{} seeds fixed in advance (42, 7, 21, 1 to 6, and 8), each with its own CV, which gives
-\NumFitsMain{} tuned runs. We test paired model differences on E1 with McNemar's test and 1,000-sample bootstrap
+\NumFitsMain{} tuned runs. Paired model differences on E1 are tested with McNemar's test and 1,000-sample bootstrap
 intervals.
 
 \subsection{Additional Analyses}
-To study thresholds, we hold back 20\% of the training rows of each run (stratified by category). On these
-validation rows we take the threshold that maximises F1, and the lowest threshold with validation FPR $\le 1\%$,
-and then apply both to the test set. To audit overlap, we count exact feature-vector matches between held-out test
-flows and the remaining training data, and measure nearest-neighbour distances in a standardised log space where
-categorical mismatches count as distant, at tolerances of 0 to 2 standard units. For the shortcut ablation, we
-rerun E1 and E2 without the TTL fields (\texttt{sttl}, \texttt{dttl}, \texttt{ct\_state\_ttl}), without TTL and
+For the threshold study, 20\% of the training rows of each run (stratified by category) is held back. On these
+validation rows the threshold that maximises F1 is selected, and the lowest threshold with validation FPR $\le 1\%$,
+and both are then applied to the test set. The overlap audit counts exact feature-vector matches between held-out test
+flows and the remaining training data, and measures nearest-neighbour distances in a standardised log space where
+categorical mismatches count as distant, at tolerances of 0 to 2 standard units. The shortcut ablation
+reruns E1 and E2 without the TTL fields (\texttt{sttl}, \texttt{dttl}, \texttt{ct\_state\_ttl}), without TTL and
 \texttt{proto}, and without the four engineered features, re-tuning each variant by CV. Dropping only the ``rare
 protocol'' one-hot column would leave the information in place, since the all-zero pattern still identifies it,
 so \texttt{proto} is removed entirely. The error analysis compares missed, detected and normal flows, the label of

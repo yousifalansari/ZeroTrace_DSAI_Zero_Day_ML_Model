@@ -109,7 +109,7 @@ Thresholds are chosen without the test set.}
 On average \NumExactOverlapMean{} of a held-out category's test flows have an exact twin in the remaining training
 data under a different label (\NumExactOverlapDos{} for DoS and \NumExactOverlapFuzz{} for Fuzzers;
 Table~\ref{tab:e2}). Removing these flows barely changes recall (XGBoost mean \NumXGBExactUnseenRecall{} against
-\NumXGBAbFullEtwoMean{}). The nearest-neighbour audit gives the same answer. If we keep only held-out flows
+\NumXGBAbFullEtwoMean{}). The nearest-neighbour audit gives the same answer. Keeping only held-out flows
 farther than 0.5 standard units from every training flow (\NumXGBNdHalfMeanKept{} of flows), XGBoost's mean
 held-out recall is \NumXGBNdHalfMeanRecall{} (Appendix Fig.~\ref{fig:neardup}). Duplicated records do not explain
 the successes on the eight easy families.

@@ -2,7 +2,7 @@ On UNSW-NB15, LR, RF and XGBoost flag most attack families as malicious even whe
 training. Mean held-out recall is \NumLRSeedEtwo{}, \NumRFSeedEtwo{} and \NumXGBSeedEtwo{}, only
 \NumXGBSeedGap{}--\NumLRSeedGap{} below the conventional result, and stable across \NumSeeds{} seeds. The average
 hides one systematic failure. Held-out Fuzzers flows that look like normal two-way sessions are missed by every
-model, and no threshold, feature drop or normal-only detector we tried recovers them, which suggests that the limit
+model, and no threshold, feature drop or normal-only detector tested here recovers them, which suggests that the limit
 lies in the flow features rather than in the classifier. Default-threshold false-positive rates of
 \NumXGBEFpr{}--\NumLREFpr{} are concentrated on normal test traffic that differs from the training partition, and
 lowering them with a validation-chosen threshold trades away unseen-attack recall. E1 scores alone are not a sound
