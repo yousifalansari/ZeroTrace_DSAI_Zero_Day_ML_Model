@@ -476,6 +476,8 @@ def build(pages=None):
         ncol = len(tbl.columns)
         lens = [max(len(c.text) for c in col.cells) for col in tbl.columns]
         weights = [min(max(n, 4), 45) for n in lens]
+        if tbl.rows[0].cells[0].text.strip() == "Dates":        # task log: keep date ranges on one line
+            weights = [16, 40, 14, 14, 30]
         total = (6.9 if layout[tbl._tbl] == "1" else 3.45)
         tbl.autofit = False
         for j in range(ncol):
