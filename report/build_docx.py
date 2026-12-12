@@ -56,7 +56,7 @@ def brace_arg(s, i):
     raise ValueError("unbalanced braces")
 
 
-ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"]
 
 
 def flatten():
@@ -65,6 +65,14 @@ def flatten():
     pre, body = src.split("\\begin{document}", 1)
     body = body.split("\\end{document}")[0]
     macros = inline_inputs("\\input{numbers.tex}")
+    for name in ["RepoURL"]:
+        k = pre.index("\\newcommand{\\%s}" % name) + len("\\newcommand{\\%s}" % name)
+        val, _ = brace_arg(pre, k)
+        macros += "\\newcommand{\\%s}{%s}\n" % (name, val)
+    k = pre.index("\\newcommand{\\ResearchQuestion}") + len("\\newcommand{\\ResearchQuestion}")
+    rq, _ = brace_arg(pre, k)
+    rq = " ".join(rq.split())
+    body = body.split("\\input{cover.tex}", 1)[1]                 # cover/contents are rebuilt natively in Word
     body = inline_inputs(body)
     body = re.sub(r"(?m)^\s*%.*$", "", body)                       # comment lines
     title, _ = brace_arg(body, body.index("\\title{") + 6)
@@ -72,7 +80,8 @@ def flatten():
     authors = re.findall(r"\\IEEEauthorblockN\{(.*?)\}", body, re.S)
     affil = re.findall(r"\\IEEEauthorblockA\{(.*?)\}\s*\}", body, re.S)
     affil_lines = [a.strip() for a in affil[0].split("\\\\")] if affil else []
-    head = [f"@@TITLE@@{title}", *[f"@@CENTER@@{a}" for a in authors], *[f"@@CENTER@@{a}" for a in affil_lines]]
+    head = [f"@@TITLE@@{title}", *[f"@@CENTER@@{a}" for a in authors], *[f"@@CENTER@@{a}" for a in affil_lines],
+            f"@@RQ@@\\textsc{{Research question.}} {rq}"]
     body = body[body.index("\\maketitle") + len("\\maketitle"):]
     abstract = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", body, re.S).group(1).strip()
     keywords = re.search(r"\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}", body, re.S).group(1).strip()
@@ -85,12 +94,16 @@ def flatten():
     body = re.sub(r"\\cite\{([^}]+)\}", lambda m: ", ".join(f"[{cites[k.strip()]}]" for k in m.group(1).split(",")), body)
     body = re.sub(r"\\ref\{([^}]+)\}", lambda m: labels[m.group(1)], body)
     body = re.sub(r"\\label\{[^}]+\}", "", body)
-    for cmd in ["\\balance", "\\clearpage", "\\centering", "\\footnotesize", "\\small", "\\hfill"]:
+    for cmd in ["\\balance", "\\clearpage", "\\centering", "\\footnotesize", "\\small", "\\hfill", "\\twocolumn"]:
         body = body.replace(cmd, " ")
+    body = re.sub(r"\\(thispagestyle|pagestyle|pagenumbering)\{[^}]*\}", " ", body)
+    body = re.sub(r"\\setcounter\{[^}]*\}\{[^}]*\}", " ", body)
+    body = re.sub(r"\\renewcommand\{\\arraystretch\}\{[^}]*\}", " ", body)
     body = re.sub(r"\\setlength\{\\tabcolsep\}\{[^}]+\}", "", body)
     body = body.replace("\\onecolumn", "").replace("\\appendices", "\n\n@@ONECOL@@\n\n")
 
     images = []          # (filename, width inches) in document order
+    lists = {"sec": [], "fig": [], "tab": []}     # entries for the Word contents / list of figures / list of tables
     out, i, sec, sub, appendix, fig, tab = [], 0, 0, 0, False, 0, 0
     tokens = re.compile(r"\\section\{|\\subsection\{|\\begin\{figure\*?\}(\[[^\]]*\])?|\\begin\{table\*?\}(\[[^\]]*\])?|"
                         r"\\begin\{thebibliography\}\{[^}]*\}|@@ONECOL@@")
@@ -107,15 +120,18 @@ def flatten():
             name, i = brace_arg(body, m.end() - 1)
             sec += 1; sub = 0
             num = f"Appendix {chr(64 + sec)}:" if appendix else f"{ROMAN[sec - 1]}."
+            lists["sec"].append((1, num, name))
             out.append(f"\n\n\\section*{{{num} {name}}}\n\n"); continue
         if t.startswith("\\subsection"):
             name, i = brace_arg(body, m.end() - 1)
             sub += 1
+            lists["sec"].append((2, f"{chr(64 + sub)}.", name))
             out.append(f"\n\n\\subsection*{{{chr(64 + sub)}. {name}}}\n\n"); continue
         if t.startswith("\\begin{thebibliography"):
             end = body.index("\\end{thebibliography}", m.end())
             items = re.split(r"\\bibitem\{([^}]+)\}", body[m.end():end])[1:]
             refs = [f"@@REF@@[{cites[items[k]]}] {' '.join(items[k + 1].split())}" for k in range(0, len(items), 2)]
+            lists["sec"].append((1, "", "References"))
             out.append("\n\n\\section*{References}\n\n" + "\n\n".join(refs) + "\n\n")
             i = end + len("\\end{thebibliography}"); continue
         env = "figure" if t.startswith("\\begin{figure") else "table"
@@ -124,10 +140,21 @@ def flatten():
         end = body.index(end_tag, m.end())
         block = body[m.end():end]
         i = end + len(end_tag)
-        cap_i = block.index("\\caption{")
-        caption, cap_end = brace_arg(block, cap_i + 8)
+        cap_i = block.index("\\caption") + 8
+        short = None
+        if block[cap_i] == "[":
+            depth, j = 0, cap_i
+            for j in range(cap_i, len(block)):
+                depth += block[j] == "["
+                depth -= block[j] == "]"
+                if depth == 0:
+                    break
+            short, cap_i = block[cap_i + 1:j], j + 1
+        caption, cap_end = brace_arg(block, cap_i)
+        short = short or caption
         if env == "figure":
             fig += 1
+            lists["fig"].append((str(fig), short, caption))
             imgs = re.findall(r"\\includegraphics\[width=([^\]]+)\]\{([^}]+)\}", block)
             parts = []
             for w, path in imgs:
@@ -135,20 +162,24 @@ def flatten():
                 if "textwidth" in w:
                     frac = float(w.replace("\\textwidth", "") or 1)
                     width = frac * (TEXT_W - 0.9)          # leave room for gaps between side-by-side images
+                    if star and not appendix and len(imgs) == 1:
+                        width = 0.76 * TEXT_W                  # full-width body figures, as tall as in the PDF
                 else:
-                    width = COL_W
+                    frac = float(w.replace("\\columnwidth", "") or 1)
+                    width = frac * COL_W
                 images.append((fn, width))
                 parts.append(f"\\includegraphics{{{FIGDIR / fn}}}")
             tag = "@@WIDEFIG@@" if (star or appendix) and not appendix else ""
             out.append(f"\n\n{tag}{' '.join(parts)}\n\n@@CAPTION@@{tag}Fig. {fig}. {caption}\n\n")
         else:
             tab += 1
+            lists["tab"].append((ROMAN[tab - 1], short, caption))
             tabular = block[block.index("\\begin{tabular}"):block.index("\\end{tabular}") + len("\\end{tabular}")]
-            wide = "@@WIDETAB@@" if (not appendix and "Member(s)" not in tabular and "Mean $\\pm$" not in caption) else ""
+            wide = "@@WIDETAB@@" if (not appendix and "Contribution" not in tabular) else ""
             out.append(f"\n\n@@TCAPTION@@{wide}TABLE {ROMAN[tab - 1]}\n\n@@TCAPTION@@{wide}{caption}\n\n{tabular}\n\n")
     body = "".join(out)
     doc = "\\documentclass{article}\n" + macros + "\\begin{document}\n" + "\n\n".join(head) + "\n\n@@BODY@@\n\n" + body + "\\end{document}\n"
-    return doc, images
+    return doc, images, lists, rq
 
 
 # ------------------------------------------------------------------ 2. docx styling
@@ -218,8 +249,135 @@ def table_borders(tbl):
         e.set(qn("w:val"), "single"); e.set(qn("w:sz"), "4"); e.set(qn("w:color"), "000000"); tb.append(e); tcPr.append(tb)
 
 
-def build():
-    tex, images = flatten()
+# ------------------------------------------------------------------ front matter (cover, contents, lists)
+LOGO = (HERE / ".." / "poster" / "assets" / "aubh_logo_color.png").resolve()
+BLUE, RED = RGBColor(0x16, 0x47, 0x8E), RGBColor(0xD0, 0x20, 0x30)
+
+
+def plain(tex):
+    """LaTeX snippet -> plain text for list entries (numbers resolved from numbers.tex)."""
+    nums = dict(re.findall(r"\\newcommand\{\\(Num\w+)\}\{(.*?)\}\n", (HERE / "numbers.tex").read_text()))
+    t = re.sub(r"\\(Num\w+)\{\}", lambda m: nums.get(m.group(1), ""), tex)
+    t = re.sub(r"\\(Num\w+)", lambda m: nums.get(m.group(1), ""), t)
+    t = t.replace("\\ ", " ").replace("~", " ").replace("$", "").replace("\\%", "%")
+    t = re.sub(r"\\[a-zA-Z]+\{([^}]*)\}", r"\1", t)
+    t = re.sub(r"\\[a-zA-Z]+", "", t).replace("{", "").replace("}", "")
+    return " ".join(t.split())
+
+
+def shade(p, fill="EEF2F8", color="16478E"):
+    pPr = p._p.get_or_add_pPr()
+    bdr = OxmlElement("w:pBdr")
+    for side in ["top", "left", "bottom", "right"]:
+        e = OxmlElement(f"w:{side}"); e.set(qn("w:val"), "single"); e.set(qn("w:sz"), "8")
+        e.set(qn("w:space"), "4"); e.set(qn("w:color"), color); bdr.append(e)
+    pPr.append(bdr)
+    shd = OxmlElement("w:shd"); shd.set(qn("w:val"), "clear"); shd.set(qn("w:color"), "auto"); shd.set(qn("w:fill"), fill)
+    pPr.append(shd)
+
+
+def tab_stops(p, right_in, indent_in=0.0, num_in=0.0):
+    pPr = p._p.get_or_add_pPr()
+    tabs = OxmlElement("w:tabs")
+    if num_in:
+        t = OxmlElement("w:tab"); t.set(qn("w:val"), "left"); t.set(qn("w:pos"), str(int((indent_in + num_in) * 1440)))
+        tabs.append(t)
+    t = OxmlElement("w:tab"); t.set(qn("w:val"), "right"); t.set(qn("w:leader"), "dot"); t.set(qn("w:pos"), str(int(right_in * 1440)))
+    tabs.append(t)
+    pPr.append(tabs)
+
+
+def page_break(p):
+    r = p.add_run(); br = OxmlElement("w:br"); br.set(qn("w:type"), "page"); r._r.append(br)
+
+
+def front_matter(d, title, rq, lists, pages):
+    """Build cover + contents + lists at the end of the document, then return the new elements (to be moved)."""
+    body = d.element.body
+    start = len(body) - (1 if body[-1].tag == qn("w:sectPr") else 0)
+    def para(text="", size=11, bold=False, italic=False, color=None, align=WD_ALIGN_PARAGRAPH.CENTER, before=0, after=0,
+             smallcaps=False):
+        p = d.add_paragraph()
+        p.style = d.styles["Normal"]
+        pf = p.paragraph_format
+        pf.alignment = align; pf.space_before = Pt(before); pf.space_after = Pt(after); pf.first_line_indent = Inches(0)
+        if text:
+            r = p.add_run(text); r.font.size = Pt(size); r.font.bold = bold; r.font.italic = italic
+            r.font.small_caps = smallcaps; r.font.name = "Times New Roman"
+            if color is not None:
+                r.font.color.rgb = color
+        return p
+    p = para(before=18, after=30); p.add_run().add_picture(str(LOGO), width=Inches(2.6))
+    para("DSAI 310: Introduction to Data Science", 14, smallcaps=True, after=2)
+    para("Final Project Report, Fall 2026", 14, after=40)
+    main, sub = (title.split(":", 1) + [""])[:2]
+    para(main.strip() + ":" if sub else main.strip(), 24, bold=True, color=BLUE, after=6)
+    para(sub.strip(), 16, after=36)
+    p = para(after=4, before=6); shade(p)
+    r = p.add_run("Research question"); r.font.small_caps = True; r.font.color.rgb = RED; r.font.size = Pt(12)
+    p = para(rq, 13, italic=True, after=36); shade(p)
+    for name, sid in [("Team member", "Student ID"), ("Yousif Alansari", "F2400202"), ("Ahmed Hazeem", "F2400204"),
+                      ("Sayed Ahmed", "F2400231")]:
+        p = para(after=2)
+        r = p.add_run(f"{name}\t{sid}"); r.font.size = Pt(13); r.font.bold = name == "Team member"
+        pPr = p._p.get_or_add_pPr(); tabs = OxmlElement("w:tabs")
+        t = OxmlElement("w:tab"); t.set(qn("w:val"), "left"); t.set(qn("w:pos"), str(int(4.0 * 1440))); tabs.append(t)
+        pPr.append(tabs); p.paragraph_format.left_indent = Inches(2.2); p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    para("Instructor: Dr. Maqbool Khan", 13, before=30, after=2)
+    para("College of Engineering and Computing, American University of Bahrain", 13, after=2)
+    para("December 2026", 13, after=24)
+    p = para("Code, results and data instructions: https://github.com/yousifalansari/ZeroTrace_DSAI_Zero_Day_ML_Model", 10)
+    page_break(p)
+
+    right = TEXT_W - 0.05
+    def heading(text):
+        para(text, 12, smallcaps=True, before=10, after=6)
+    def entry(num, text, page, level=1, bold=False, num_w=0.45):
+        indent = 0.0 if level == 1 else 0.35
+        p = para(align=WD_ALIGN_PARAGRAPH.LEFT, after=1, before=4 if (level == 1 and bold) else 0)
+        p.paragraph_format.left_indent = Inches(indent)
+        tab_stops(p, right, indent, num_w if num else 0)
+        r = p.add_run((f"{num}\t" if num else "") + f"{text}\t{page}"); r.font.size = Pt(10); r.font.bold = bold
+    heading("Contents")
+    for i, (lvl, num, name) in enumerate(lists["sec"]):
+        if num.startswith("Appendix"):
+            num, name = "", f"{num} {name}"
+        entry(num, plain(name), pages.get(("sec", i), ""), lvl, bold=lvl == 1, num_w=0.45 if lvl == 1 else 0.3)
+    heading("List of Figures")
+    for i, (num, cap, _) in enumerate(lists["fig"]):
+        entry(num, plain(cap), pages.get(("fig", i), ""), num_w=0.35)
+    heading("List of Tables")
+    for i, (num, cap, _) in enumerate(lists["tab"]):
+        entry(num, plain(cap), pages.get(("tab", i), ""), num_w=0.45)
+    return list(body)[start:-1] if body[-1].tag == qn("w:sectPr") else list(body)[start:]
+
+
+def pg_num(sectPr, fmt=None, start=None):
+    e = sectPr.find(qn("w:pgNumType"))
+    if e is None:
+        e = OxmlElement("w:pgNumType")
+        cols = sectPr.find(qn("w:cols"))
+        (cols.addprevious(e) if cols is not None else sectPr.append(e))
+    if fmt: e.set(qn("w:fmt"), fmt)
+    if start is not None: e.set(qn("w:start"), str(start))
+
+
+def footer_page_number(section, instr=" PAGE "):
+    section.footer.is_linked_to_previous = False
+    p = section.footer.paragraphs[0] if section.footer.paragraphs else section.footer.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for kind, text in [("begin", None), (None, instr), ("end", None)]:
+        r = p.add_run(); r.font.size = Pt(9); r.font.name = "Times New Roman"
+        if kind:
+            fc = OxmlElement("w:fldChar"); fc.set(qn("w:fldCharType"), kind); r._r.append(fc)
+        else:
+            it = OxmlElement("w:instrText"); it.set(qn("xml:space"), "preserve"); it.text = text; r._r.append(it)
+
+
+def build(pages=None):
+    tex, images, lists, rq = flatten()
+    title = re.search(r"@@TITLE@@(.*)", tex).group(1)
+    title = " ".join(title.replace("\\\\", " ").split())
     flat = HERE / "_flat_for_docx.tex"
     flat.write_text(tex)
     raw = HERE / "_raw.docx"
@@ -236,9 +394,9 @@ def build():
                 pf.first_line_indent = Inches(0.14)
     style_font(st["Heading 1"], 10, bold=False, smallcaps=True)
     st["Heading 1"].paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    st["Heading 1"].paragraph_format.space_before = Pt(8); st["Heading 1"].paragraph_format.space_after = Pt(4)
+    st["Heading 1"].paragraph_format.space_before = Pt(6); st["Heading 1"].paragraph_format.space_after = Pt(3)
     style_font(st["Heading 2"], 10, bold=False, italic=True)
-    st["Heading 2"].paragraph_format.space_before = Pt(6); st["Heading 2"].paragraph_format.space_after = Pt(3)
+    st["Heading 2"].paragraph_format.space_before = Pt(4); st["Heading 2"].paragraph_format.space_after = Pt(2)
     for p in d.paragraphs:                       # headings keep with next
         if p.style.name.startswith("Heading"):
             p.paragraph_format.keep_with_next = True
@@ -261,7 +419,7 @@ def build():
             mode = "app"; p.text = ""
         cur = "1" if mode in ("head", "app") else "2"
         for marker, fn in [("@@TITLE@@", "title"), ("@@CENTER@@", "center"), ("@@ABSTRACT@@", "abstract"),
-                           ("@@CAPTION@@", "caption"), ("@@TCAPTION@@", "tcaption"), ("@@REF@@", "ref"),
+                           ("@@CAPTION@@", "caption"), ("@@TCAPTION@@", "tcaption"), ("@@REF@@", "ref"), ("@@RQ@@", "rq"),
                            ("@@WIDEFIG@@", "wide"), ("@@WIDETAB@@", "wide")]:
             if marker in p.text:
                 while strip_marker(p, marker):
@@ -273,13 +431,17 @@ def build():
                 elif fn == "center":
                     for r in p.runs: r.font.size = Pt(10)
                     pf.alignment = WD_ALIGN_PARAGRAPH.CENTER; pf.first_line_indent = Inches(0)
+                elif fn == "rq":
+                    for r in p.runs: r.font.size = Pt(9)
+                    pf.alignment = WD_ALIGN_PARAGRAPH.CENTER; pf.first_line_indent = Inches(0)
+                    pf.space_before = Pt(6); pf.space_after = Pt(10); shade(p)
                 elif fn == "abstract":
                     for r in p.runs: r.font.size = Pt(9); r.font.bold = True
                     pf.first_line_indent = Inches(0.14); pf.space_after = Pt(4)
                     cur = "2"
                 elif fn in ("caption", "tcaption"):
                     for r in p.runs: r.font.size = Pt(8)
-                    pf.first_line_indent = Inches(0); pf.space_after = Pt(6 if fn == "caption" else 2)
+                    pf.first_line_indent = Inches(0); pf.space_after = Pt(4 if fn == "caption" else 1)
                     pf.alignment = WD_ALIGN_PARAGRAPH.CENTER if fn == "tcaption" else WD_ALIGN_PARAGRAPH.JUSTIFY
                     if fn == "tcaption":
                         pf.keep_with_next = True
@@ -307,7 +469,7 @@ def build():
             for c in row.cells:
                 for p in c.paragraphs:
                     p.paragraph_format.first_line_indent = Inches(0); p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
-                    for r in p.runs: r.font.size = Pt(7.5); r.font.name = "Times New Roman"
+                    for r in p.runs: r.font.size = Pt(7); r.font.name = "Times New Roman"
         prev = tbl._tbl.getprevious()
         layout[tbl._tbl] = layout.get(prev, "2")
         # column widths proportional to the longest entry in each column
@@ -322,6 +484,11 @@ def build():
             for c in tbl.columns[j].cells:
                 c.width = w
 
+    # front matter (cover, contents, lists) moved to the start, in its own section
+    front = front_matter(d, title, rq, lists, pages or {})
+    for el in reversed(front):
+        body.remove(el); body.insert(0, el); layout[el] = "F"
+
     # sections: continuous breaks wherever the column layout changes
     final = body.find(qn("w:sectPr"))
     page_setup(final)
@@ -333,23 +500,77 @@ def build():
             groups[-1][1].append(el)
         else:
             groups.append([lay, [el]])
-    for lay, els in groups[:-1]:
+    for gi, (lay, els) in enumerate(groups[:-1]):
         last = els[-1]
         if last.tag == qn("w:tbl"):
             np_ = OxmlElement("w:p"); last.addnext(np_); last = np_
         pPr = last.find(qn("w:pPr"))
         if pPr is None:
             pPr = OxmlElement("w:pPr"); last.insert(0, pPr)
-        pPr.append(continuous_sectpr(final, int(lay)))
+        sp = continuous_sectpr(final, 1 if lay == "F" else int(lay))
+        if lay == "F":
+            pg_num(sp, fmt="lowerRoman", start=1)
+        elif gi == 1:                                   # title block: new page, arabic numbering from 1
+            sp.find(qn("w:type")).set(qn("w:val"), "nextPage")
+            pg_num(sp, fmt="decimal", start=1)
+        pPr.append(sp)
     set_cols(final, int(groups[-1][0]))
     typ = final.find(qn("w:type"))
     if typ is None:
         typ = OxmlElement("w:type"); final.insert(0, typ)
     typ.set(qn("w:val"), "nextPage")                # appendices start on a new page, as in the PDF
+    footer_page_number(d.sections[0], " PAGE \\* roman ")
+    footer_page_number(d.sections[1])
+    order = ["headerReference", "footerReference", "footnotePr", "endnotePr", "type", "pgSz", "pgMar", "paperSrc",
+             "pgBorders", "lnNumType", "pgNumType", "cols", "formProt", "vAlign", "noEndnote", "titlePg",
+             "textDirection", "bidi", "rtlGutter", "docGrid", "printerSettings", "sectPrChange"]
+    for sp in body.iter(qn("w:sectPr")):                  # schema order of sectPr children
+        kids = sorted(list(sp), key=lambda e: order.index(e.tag.split("}")[1]) if e.tag.split("}")[1] in order else 99)
+        for e in kids:
+            sp.remove(e)
+        for e in kids:
+            sp.append(e)
     d.save(str(OUT))
     raw.unlink(); flat.unlink()
+    return lists
     print("wrote", OUT, f"({len(images)} images, {len(d.tables)} tables, {len(groups)} layout groups)")
 
 
+def find_pages(lists):
+    """Render OUT with LibreOffice and locate every heading/caption, giving the page numbers for the lists."""
+    import shutil, tempfile
+    tmp = Path(tempfile.mkdtemp())
+    subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(tmp), str(OUT)], check=True,
+                   capture_output=True)
+    pdf = tmp / (OUT.stem + ".pdf")
+    n = int(re.search(r"Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout).group(1))
+    norm = lambda t: re.sub(r"[^a-z0-9]", "", t.lower().replace("\ufb01", "fi").replace("\ufb02", "fl"))
+    texts = [norm(subprocess.run(["pdftotext", "-f", str(i), "-l", str(i), str(pdf), "-"], capture_output=True,
+                                 text=True).stdout) for i in range(1, n + 1)]
+    title_key = norm("Detecting Previously Unseen Network Attacks")
+    first = next(i for i, t in enumerate(texts) if i > 0 and title_key in t and "abstract" in t)
+    pages, cursor = {}, first
+    def locate(key, kind, i):
+        nonlocal cursor
+        for j in range(cursor, n):
+            if key in texts[j]:
+                pages[(kind, i)] = str(j - first + 1); cursor = j; return
+    for i, (lvl, num, name) in enumerate(lists["sec"]):
+        locate(norm(plain(name))[:40], "sec", i)
+    for kind in ["fig", "tab"]:
+        cursor = first
+        for i, (num, _, cap) in enumerate(lists[kind]):
+            prefix = f"fig{num}" if kind == "fig" else f"table{num}".lower()
+            locate(norm(prefix) + norm(plain(cap))[:25], kind, i)
+    shutil.copy(pdf, HERE / "_docx_render.pdf")
+    shutil.rmtree(tmp)
+    return pages, n - first
+
+
 if __name__ == "__main__":
-    build()
+    lists = build()
+    pages, after_front = find_pages(lists)
+    build(pages)
+    missing = [k for k in [("sec", i) for i in range(len(lists["sec"]))] + [("fig", i) for i in range(len(lists["fig"]))]
+               + [("tab", i) for i in range(len(lists["tab"]))] if k not in pages]
+    print("page numbers located:", len(pages), "missing:", missing)

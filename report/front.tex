@@ -1,179 +1,233 @@
-% ---------------------------------------------------------------- Sections 1-4 (no result-dependent claims)
-\section{Introduction}
+% ---------------------------------------------------------------- Sections I-IV
+\section{Introduction}\label{sec:intro}
 Supervised intrusion detection systems (IDSs) report accuracies above 95\% on the UNSW-NB15 benchmark, for
 example 98.67\% for a Random Forest \cite{ahmad2021} and 98.43\% for a multi-stage pipeline \cite{moualla2021}.
-These are \emph{closed-set} results: every attack family in the test set also appears in training. A security
-team cares about a harder case. If a detector has only learned the fingerprints of named attacks, a strong
-benchmark score gives false confidence, and an unfamiliar family passes as normal traffic. The opposite error
-matters too: every normal flow flagged as an attack is an alert that an analyst must clear, so a detector with
-high recall but a high false-positive rate (FPR) can be unusable in practice.
+These are closed-set results: every attack family in the test set also appears in training. A security team
+faces a harder case, because attackers keep changing tools. If a detector has only learned the fingerprints of named attacks, a strong benchmark
+score gives false confidence and an unfamiliar family passes as normal traffic. The opposite error matters as
+well. Every normal flow flagged as an attack is an alert that an analyst must clear, so a detector with high
+recall and a high false-positive rate (FPR) can be unusable in a security operations centre.
 
-\textbf{Problem and objectives.} We ask whether a classical binary classifier, trained on normal traffic and a
-set of known attack families, still labels flows from an attack family it never saw as malicious, and how far
-its scores fall compared with the conventional test. Our objectives were to (1) measure binary detection when
-each attack category in turn is left out of training (leave-one-attack-category-out, LOACO); (2) compare a
-Logistic Regression (LR) baseline with Random Forest (RF) and XGBoost on identical data; (3) compare
-per-category recall in the conventional and held-out settings together with the false-alarm rate; and
-(4) find where and why held-out attacks are missed.
+The problem we study is whether a classical binary classifier, trained on normal traffic and a set of known attack
+families, still labels flows from a family it never saw as malicious, and how far its scores fall compared with
+the conventional test. We had four objectives: (1) measure binary detection when each attack category in turn is
+left out of training (leave-one-attack-category-out, LOACO); (2) compare a Logistic Regression (LR) baseline with
+Random Forest (RF) and XGBoost on identical data; (3) compare per-category recall in the conventional and held-out
+settings together with the false-alarm rate; and (4) find where and why held-out attacks are missed.
 
-\textbf{Scope.} We use the official UNSW-NB15 training and testing partitions \cite{moustafa2015,unsw}, binary
-labels (normal vs.\ attack), and three classical model families. Holding out a category label is a controlled
-\emph{proxy} for novelty; it does not hold out a time period, network, campaign or device. Results are
-therefore category-held-out benchmark evidence, not proof of operational zero-day protection.
+The scope is the official UNSW-NB15 training and testing partitions \cite{moustafa2015,unsw}, binary labels
+(normal or attack), and three classical model families. Holding out a category label is a controlled proxy for
+novelty. It does not hold out a time period, network, campaign or device, so our results are category-held-out
+benchmark evidence and cannot prove operational zero-day protection.
 
-\textbf{Contribution and approach.} We provide a matched, per-category comparison of conventional (E1) and
-held-out (E2) recall and FPR for three models, repeated over \NumSeeds{} seeds with full cross-validation;
-thresholds chosen on training-only validation data; audits of exact and near-duplicate overlap and of testbed
-shortcuts (TTL and protocol); a normal-only anomaly baseline; and an analysis of the missed flows. The results
-indicate where a supervised detector can be relied on and where anomaly detection, signatures or analyst
-review must cover the gap. Section~\ref{sec:related} reviews related work; Section~\ref{sec:data} describes
-the data and its preparation; Section~\ref{sec:method} the methods; Section~\ref{sec:results} the results;
-Sections~\ref{sec:ethics}--\ref{sec:conclusion} cover ethics, team contributions and conclusions.
+Our contribution is a matched, per-category comparison of conventional (E1) and held-out (E2) recall and FPR for
+three models, repeated over \NumSeeds{} seeds with full cross-validation. We add thresholds chosen on
+training-only validation data, audits of exact and near-duplicate overlap and of testbed shortcuts (TTL and
+protocol), a normal-only anomaly baseline, and an analysis of the missed flows. In short, the approach is to clean the training partition, fit a leakage-free pipeline inside every
+cross-validation fold, train each model with and without each attack family, and score all runs on the untouched
+official test set. Section~\ref{sec:related} reviews related work, Section~\ref{sec:data} describes the data and
+its preparation, Section~\ref{sec:method} the methods, and Section~\ref{sec:results} the results.
+Sections~\ref{sec:ethics} to~\ref{sec:conclusion} cover ethics, team contributions and conclusions.
 
 \section{Related Work}\label{sec:related}
-\textbf{Closed-set evaluation.} Ahmad et al.\ grouped UNSW-NB15 features into flow, MQTT and TCP sets; RF reached
-98.67\% binary and 97.37\% multi-class accuracy \cite{ahmad2021}. Ajagbe et al.\ compared linear SVC, LR, RF,
-decision trees and XGBoost on an imbalanced sample; RF and XGBoost led (XGBoost 93\% precision, 88\% attack
-recall) and LR had the lowest ROC-AUC (0.70) \cite{ajagbe2024}. Moualla et al.\ combined SMOTE, Extra-Trees
-feature selection and extreme learning machines for 98.43\% multi-class accuracy on the official partitions
-\cite{moualla2021}. Feature-selection studies reduced UNSW-NB15 to 19--23 features with similar or better
-accuracy \cite{kasongo2020,yin2023,pansari2024}. None of these studies measures recall on a family absent from
-training.
+Most UNSW-NB15 studies evaluate in the closed set. Ahmad et al.\ grouped the features into flow, MQTT and TCP sets
+and reached 98.67\% binary accuracy with RF \cite{ahmad2021}. Ajagbe et al.\ compared linear SVC, LR, RF, decision
+trees and XGBoost on an imbalanced sample; RF and XGBoost led, and LR had the lowest ROC-AUC (0.70)
+\cite{ajagbe2024}. Moualla et al.\ combined SMOTE, Extra-Trees feature selection and extreme learning machines for
+98.43\% multi-class accuracy on the official partitions \cite{moualla2021}, and feature-selection studies reduced
+the data to 19 to 23 features without losing accuracy \cite{kasongo2020,yin2023,pansari2024}. None of these
+studies measures recall on a family absent from training.
 
-\textbf{Attacks omitted from training.} Sarhan et al.\ framed category holdout as zero-shot learning: RF and MLP
-models trained without one attack class were scored by the share of that class flagged as malicious (zero-day
-detection rate). Most classes stayed detectable (mean 80.67\% for RF), but Fuzzers were largely missed
-(about 15\% RF, 20\% MLP), and poorly detected classes had feature distributions far from the training attacks
-\cite{sarhan2023}. Uddin et al.\ removed one to seven categories across ten datasets; RF accuracy on UNSW-NB15
-fell from 95.12\% to 54.36\%, while a normal-only detector (usfAD) held about 82\% \cite{uddin2024}. Mbona and
-Eloff reported F1 85\% for a semi-supervised one-class SVM \cite{mbona2022}, and Tian et al.\ studied the
-related few-shot setting \cite{tian2022}.
+A smaller group omits attacks from training. Sarhan et al.\ trained RF and MLP models without one attack class and
+scored the share of that class flagged as malicious. Most classes stayed detectable (mean 80.67\% for RF), but
+Fuzzers were largely missed (about 15\% for RF), and poorly detected classes had feature distributions far from the
+training attacks \cite{sarhan2023}. Uddin et al.\ removed one to seven categories across ten datasets; RF accuracy
+on UNSW-NB15 fell from 95.12\% to 54.36\%, while a normal-only detector (usfAD) held about 82\% \cite{uddin2024}.
+Mbona and Eloff reported F1 of 85\% for a semi-supervised one-class SVM \cite{mbona2022}, and Tian et al.\ studied
+the related few-shot setting \cite{tian2022}. Table~\ref{tab:rw} summarises these studies.
 
-\textbf{Gap and how this project uses the literature.} Prior holdout studies used cross-validation on the full
-2.54M-record corpus \cite{sarhan2023} or averaged over many removals \cite{uddin2024}; none compares, on the
-official partitions, a model's held-out recall for each category with its closed-set recall for the same
-category, alongside the false-alarm rate. LR and gradient boosting, common in closed-set comparisons
-\cite{ajagbe2024}, are rarely tested on held-out families. We take the models from the closed-set literature and
-the protocol from the holdout literature, report results per category as \cite{sarhan2023} motivates, test
-whether Fuzzers is again the hard case, and add the overlap, shortcut and threshold audits that the earlier
-studies did not report.
+\begin{table}[t]
+\caption[Related studies and how they shaped this project]{Related studies and how they shaped this project}\label{tab:rw}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}p{0.11\columnwidth}p{0.19\columnwidth}p{0.32\columnwidth}p{0.32\columnwidth}@{}}
+\toprule
+Study & Setting & Main result & Use in this project \\
+\midrule
+\cite{ahmad2021} & Closed set, RF & 98.67\% binary accuracy & Closed-set reference (E1) \\
+\cite{ajagbe2024} & Closed set, 5 models & RF, XGBoost best; LR AUC 0.70 & LR baseline vs.\ RF and XGBoost \\
+\cite{moualla2021} & Official partitions & 98.43\% multi-class accuracy & Use official train/test split \\
+\cite{kasongo2020,yin2023,pansari2024} & Feature selection & 19--23 features suffice & Prune redundant features \\
+\cite{sarhan2023} & One class held out & RF mean 80.67\%; Fuzzers $\approx$15\% & LOACO protocol; per-category report \\
+\cite{uddin2024} & 1--7 classes held out & RF 95.1\%$\rightarrow$54.4\%; usfAD 82\% & Normal-only baseline \\
+\cite{mbona2022} & Semi-supervised & One-class SVM F1 85\% & Anomaly detector comparison \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Prior holdout studies used cross-validation on the full 2.54M-record corpus \cite{sarhan2023} or averaged over
+many removals \cite{uddin2024}. None compares, on the official partitions, a model's held-out recall for each
+category with its closed-set recall for the same category, alongside the false-alarm rate. LR and gradient
+boosting, common in closed-set comparisons \cite{ajagbe2024}, are rarely tested on held-out families. We
+therefore take the models from the closed-set literature and the protocol from the holdout literature, report
+results per category as \cite{sarhan2023} motivates, test whether Fuzzers is again the hard case, and add the
+overlap, shortcut and threshold audits that the earlier studies did not report.
 
 \section{Dataset and Data Preparation}\label{sec:data}
-\textbf{Source and access.} UNSW-NB15 was generated in the UNSW Canberra Cyber Range with the IXIA PerfectStorm
-tool, which mixes real normal traffic with synthetic attacks; Argus, Bro-IDS and twelve further algorithms
-turned about 100\,GB of packet captures into flow records \cite{moustafa2015}. The authors publish the data for
-research use and provide official training and testing partitions \cite{unsw} (also mirrored on Kaggle \cite{kaggle}), which we use
-(\NumTrainRows{} and \NumTestRows{} records; SHA-256 digests in the repository). Each record has an
-identifier, 42 flow attributes (39 numeric; \texttt{proto}, \texttt{service} and \texttt{state} categorical),
-the attack category \texttt{attack\_cat} (Normal or one of nine families) and the binary \texttt{label}.
-\texttt{label} is the target; \texttt{attack\_cat} is used only to build holdouts and per-category breakdowns and,
-like the identifier, never enters the model.
+\subsection{Source, Access and Features}
+UNSW-NB15 was generated in the UNSW Canberra Cyber Range with the IXIA PerfectStorm tool, which mixes real normal
+traffic with synthetic attacks. Argus, Bro-IDS and twelve further algorithms turned about 100\,GB of packet
+captures into flow records \cite{moustafa2015}. The authors publish the data for research use and provide official
+training and testing partitions \cite{unsw}, also mirrored on Kaggle \cite{kaggle}. We use these partitions
+(\NumTrainRows{} and \NumTestRows{} records), store them in the repository's \texttt{data/} folder, and check their
+shape, per-category counts and SHA-256 digests before every run. Each record has an identifier, 42 flow attributes
+(39 numeric; \texttt{proto}, \texttt{service} and \texttt{state} categorical), the attack category
+\texttt{attack\_cat} (Normal or one of nine families) and the binary \texttt{label}. The target is
+\texttt{label}. We use \texttt{attack\_cat} only to build holdouts and per-category breakdowns; like the
+identifier, it never enters a model.
 
-\textbf{Exploration.} The partitions differ in class mix: \NumAttackTrain{} of training records are attacks
-versus \NumAttackTest{} of test records, and four families (Analysis, Backdoor, Shellcode, Worms) make up under
-3\% of training data, with only 44 Worms test records (Fig.~\ref{fig:classes}). Numeric features are heavily
-right-skewed: \NumSkewed{} of \NumNumeric{} have skewness above 1 (byte, packet and loss counts 37--45;
-\texttt{trans\_depth} 167). Source TTL (\texttt{sttl}) almost separates the classes in training:
-\NumSttlTrainAttack{} of training attacks have $\mathit{sttl}=254$ against \NumSttlTrainNormal{} of normal
-training flows. The test partition shifts this cue, as \NumSttlTestNormal{} of \emph{normal test} flows carry
-$\mathit{sttl}=254$ (Fig.~\ref{fig:sttl}). Section~\ref{sec:results} shows that the test false alarms concentrate on these
-flows.
+\subsection{Exploratory Analysis}
+The partitions differ in class mix: \NumAttackTrain{} of training records are attacks against \NumAttackTest{} of
+test records. Four families (Analysis, Backdoor, Shellcode, Worms) make up under 3\% of training data, and there
+are only 44 Worms test records (Fig.~\ref{fig:classes}). Numeric features are heavily right-skewed: \NumSkewed{}
+of \NumNumeric{} have skewness above 1, with byte, packet and loss counts at 37 to 45 and \texttt{trans\_depth} at
+167. Source TTL (\texttt{sttl}) almost separates the classes in training, since \NumSttlTrainAttack{} of training
+attacks have $\mathit{sttl}=254$ against \NumSttlTrainNormal{} of normal training flows. The test partition shifts
+this cue: \NumSttlTestNormal{} of normal test flows carry $\mathit{sttl}=254$ (Fig.~\ref{fig:sttl}).
+Section~\ref{sec:results} shows that the test false alarms concentrate on these flows. Byte and packet counts
+also differ between classes (attacks are mostly short, one-way bursts), which motivated the direction-ratio
+features below.
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{../figures/final/fig03_class_distribution.pdf}
-\caption{Records per class in the official partitions and in the cleaned training set (log scale).}
+\centering\includegraphics[width=0.74\columnwidth]{../figures/final/fig03_class_distribution.pdf}
+\caption[Records per class in the partitions and cleaned training set]{Records per class in the official
+partitions and in the cleaned training set (log scale).}
 \label{fig:classes}
 \end{figure}
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{../figures/final/fig05_sttl_shift.pdf}
-\caption{Source TTL values by partition and class. Normal test flows carry the attack-like value 254 twice as
-often as normal training flows.}
+\centering\includegraphics[width=0.92\columnwidth]{../figures/final/fig05_sttl_shift.pdf}
+\caption[Source TTL by partition and class]{Source TTL values by partition and class. Normal test flows carry the
+attack-like value 254 twice as often as normal training flows.}
 \label{fig:sttl}
 \end{figure}
 
-\textbf{Data quality.} There are no missing cells and no negative values, and \texttt{label} always agrees with
-\texttt{attack\_cat}. \texttt{service}~=~``-'' (\NumServiceDashPct{} of training rows) means ``no recognised
-service'' and is kept as its own category. The main issue is duplication (Fig.~\ref{fig:dups}):
+\subsection{Data Quality Issues}
+There are no missing cells and no negative values, and \texttt{label} always agrees with \texttt{attack\_cat}.
+\texttt{service}~=~``-'' (\NumServiceDashPct{} of training rows) means that no service was recognised, so it is
+kept as its own category. The main issue is duplication (Fig.~\ref{fig:dups}). When the identifier is ignored,
 \NumTrainDup{} training rows (\NumTrainDupPct{}) and \NumTestDup{} test rows (\NumTestDupPct{}) are exact
-duplicates when the identifier is ignored, led by Generic (\NumGenericDup{}) and DoS (\NumDosDup{}).
-\NumTestSeen{} test rows (\NumTestSeenPct{}) have an identical feature vector in training (\NumDosSeen{} of DoS
-test rows). \NumConflictRaw{} training rows share their feature vector with a row of the opposite label, and
-\NumMultiCat{} share it with a different attack category, so a ``held-out'' category can partly remain in
-training under another name. \texttt{is\_ftp\_login}, documented as binary, takes values 0, 1, 2 and 4 and is
-perfectly correlated with \texttt{ct\_ftp\_cmd}. \NumPairsCorr{} numeric pairs have $|r|>0.95$. The 1.5$\times$IQR
-rule flags 13--22\% of the values of \texttt{sbytes}, \texttt{dbytes} and \texttt{dload} (the largest
-\texttt{sbytes} is 175 times its 99th percentile), but these are genuine heavy flows such as floods and large
-transfers, not recording errors. Finally, \texttt{proto} has \NumProtoValues{} values; after cleaning only
-\NumProtoFrequent{} keep 100 or more training rows, and the remaining ``rare protocol'' bucket
-(\NumProtoBucketTrain{} rows) is \NumProtoBucketTrainAttack{} attack in training and
-\NumProtoBucketTestAttack{} in test, which is a second testbed shortcut.
+duplicates, led by Generic (\NumGenericDup{}) and DoS (\NumDosDup{}). \NumTestSeen{} test rows (\NumTestSeenPct{})
+have an identical feature vector in training, including \NumDosSeen{} of DoS test rows. \NumConflictRaw{} training
+rows share their feature vector with a row of the opposite label, and \NumMultiCat{} share it with a different
+attack category, so a ``held-out'' category can partly remain in training under another name.
+\texttt{is\_ftp\_login}, documented as binary, takes the values 0, 1, 2 and 4 and is perfectly correlated with
+\texttt{ct\_ftp\_cmd}. \NumPairsCorr{} numeric pairs have $|r|>0.95$. The 1.5$\times$IQR rule flags 13 to 22\% of
+the values of \texttt{sbytes}, \texttt{dbytes} and \texttt{dload} (the largest \texttt{sbytes} is 175 times its
+99th percentile), but these are genuine heavy flows such as floods and large transfers rather than recording
+errors. Finally, \texttt{proto} has \NumProtoValues{} values. After cleaning, only \NumProtoFrequent{} keep 100 or
+more training rows, and the remaining ``rare protocol'' bucket (\NumProtoBucketTrain{} rows) is
+\NumProtoBucketTrainAttack{} attack in training and \NumProtoBucketTestAttack{} in test, which makes it a second
+testbed shortcut.
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{../figures/final/fig04_duplicates_overlap.pdf}
-\caption{Exact duplicates within the training partition and the share of test rows whose feature vector also
-occurs in training, by class.}
+\centering\includegraphics[width=0.92\columnwidth]{../figures/final/fig04_duplicates_overlap.pdf}
+\caption[Duplicates and train/test overlap by class]{Exact duplicates within the training partition and the share
+of test rows whose feature vector also occurs in training, by class.}
 \label{fig:dups}
 \end{figure}
 
-\textbf{Cleaning, transformations and features.} Each finding maps to one decision. (i) Exact duplicate
-training rows are removed (\NumTrainRows{}$\rightarrow$\NumAfterDedup{}; Generic shrinks to
-\NumGenericClean{} unique rows), then the \NumConflictRemoved{} rows whose vector occurs with both labels,
-leaving \NumTrainClean{} rows (\NumAttackTrainClean{} attacks). The test partition is never cleaned, to stay
-comparable with the literature. (ii) \texttt{is\_ftp\_login} is dropped. (iii) Four flow features are added:
-log byte ratio and log packet ratio between directions, bytes per packet, and a no-response flag
-($\mathit{dpkts}=0$). (iv) One feature of each $|r|>0.95$ pair is dropped by greedy pruning. (v) Non-negative
-features with skewness above 1 get $\log(1+x)$; all numeric features are standardised; outliers are kept.
-(vi) Categorical features are one-hot encoded, with values seen fewer than 100 times, and unseen test values
-(states ACC and CLO, \NumUnseenStateRows{} rows), mapped to an ``infrequent'' column. Steps (iii)--(vi) are
-learned inside the model pipeline from the training data of each fit or CV fold only.
+\subsection{Cleaning, Transformations and Feature Choices}
+Table~\ref{tab:prep} maps each finding to the decision it led to. Exact duplicate training rows are removed
+(\NumTrainRows{}$\rightarrow$\NumAfterDedup{}; Generic shrinks to \NumGenericClean{} unique rows), and then the
+\NumConflictRemoved{} rows whose vector occurs with both labels, leaving \NumTrainClean{} rows
+(\NumAttackTrainClean{} attacks). The test partition is never cleaned, so that it stays comparable with the
+literature. \texttt{is\_ftp\_login} is dropped. Four flow features are added: the log byte ratio and log packet
+ratio between directions, bytes per packet, and a no-response flag ($\mathit{dpkts}=0$). One feature of each
+$|r|>0.95$ pair is dropped by greedy pruning. Non-negative features with skewness above 1 get $\log(1+x)$, all
+numeric features are standardised, and outliers are kept. Categorical features are one-hot encoded; values seen
+fewer than 100 times, and test values never seen in training (states ACC and CLO, \NumUnseenStateRows{} rows), go
+to an ``infrequent'' column. The engineered features, pruning, log transform, scaling and encoding are learned
+inside the model pipeline from the training data of each fit or CV fold only, so no statistic of a validation fold
+or of the test set reaches a model.
+
+\begin{table}[t]
+\caption[Data-quality findings and preparation decisions]{Data-quality findings, evidence and the resulting
+preparation decision (training partition unless stated)}\label{tab:prep}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}p{0.22\columnwidth}p{0.37\columnwidth}p{0.37\columnwidth}@{}}
+\toprule
+Finding & Evidence & Decision \\
+\midrule
+Exact duplicates & \NumTrainDup{} rows (\NumTrainDupPct{}) & Remove from training only \\
+Conflicting labels & \NumConflictRaw{} rows share a vector with the other label & Remove after de-duplication (\NumConflictRemoved{}) \\
+Train/test overlap & \NumTestSeen{} test rows (\NumTestSeenPct{}) seen in training & Keep test intact; audit overlap (Sec.~\ref{sec:overlap}) \\
+Skewed features & \NumSkewed{} of \NumNumeric{} with skewness $>1$ & $\log(1+x)$, then standardise \\
+Redundant features & \NumPairsCorr{} pairs with $|r|>0.95$; \texttt{is\_ftp\_login} invalid & Greedy pruning; drop \texttt{is\_ftp\_login} \\
+Outliers & 13--22\% IQR flags, real floods & Keep; log scale limits their pull \\
+Rare categories & \NumProtoValues{} protocols; unseen test states & One-hot, min.\ 100 rows, infrequent bucket \\
+TTL and protocol shift & Normal \texttt{sttl}=254: \NumSttlTrainNormal{} train, \NumSttlTestNormal{} test & Keep; ablation without them (Sec.~\ref{sec:ablation}) \\
+Class imbalance & 4 families $<$3\% of training & Class weights; Wilson intervals \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Methodology and Experimental Setup}\label{sec:method}
-\textbf{Models.} LR (balanced class weights, $C\in\{0.1,1,10\}$) is the interpretable linear baseline. RF
-(100 trees, balanced-subsample weights, maximum depth $\in\{\text{none},18\}$) and XGBoost (150 trees, learning
-rate 0.08, subsample and column sample 0.9, histogram method, depth $\in\{4,6\}$, positive-class weight equal to
-the normal/attack ratio of the run's training data) are the non-linear comparisons, as both led closed-set
-comparisons \cite{ajagbe2024}. Class weighting is used instead of oversampling, because synthetic attacks could
-only be built from the seen categories.
+\subsection{Baseline and Selected Models}
+LR (balanced class weights, $C\in\{0.1,1,10\}$) is the interpretable linear baseline: it is fast, its scores are
+easy to inspect, and it was the weakest model in a closed-set comparison \cite{ajagbe2024}, which makes it a
+fair lower reference. RF (100 trees, balanced-subsample weights, maximum depth $\in\{\text{none},18\}$) and XGBoost
+(150 trees, learning rate 0.08, subsample and column sample 0.9, histogram method, depth $\in\{4,6\}$,
+positive-class weight equal to the normal/attack ratio of the run's training data) are the selected non-linear
+models, because both led closed-set comparisons \cite{ajagbe2024} and handle skewed, mixed-type tabular features
+without distributional assumptions. We weight classes instead of oversampling, because synthetic attacks could
+only be built from the seen categories and would add nothing about an unseen one.
 
-\textbf{Experiments.} \emph{E1 (reference)}: train on all cleaned training rows, test on the full official test
-set. \emph{E2 (LOACO)}: for each attack category $C$, remove $C$ from training and test on the 37,000 normal
-test flows plus all test flows of $C$; recall on $C$ is the share of $C$ flagged as attack, and FPR is
-measured on the normal flows (Fig.~\ref{fig:workflow}). The \emph{generalisation gap} for $C$ is its E1 recall
-minus its E2 recall for the same model.
+\subsection{Experimental Design}
+E1 is the reference experiment: train on all cleaned training rows and test on the full official test set. E2 is
+the LOACO experiment. For each attack category $C$, we remove $C$ from training and test on the 37,000 normal test
+flows plus all test flows of $C$. Recall on $C$ is the share of $C$ flagged as attack, and FPR is measured on the
+normal flows (Fig.~\ref{fig:workflow}). The generalisation gap for $C$ is its E1 recall minus its E2 recall for
+the same model.
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{../figures/final/fig01_workflow.pdf}
-\caption{Workflow. All preprocessing, tuning and threshold choices use training data only; official test labels
-are used only for final scoring.}
+\caption[Experimental workflow]{Workflow. All preprocessing, tuning and threshold choices use training data only;
+official test labels are used only for final scoring.}
 \label{fig:workflow}
 \end{figure*}
 
-\textbf{Validation and metrics.} Hyperparameters are chosen by 3-fold stratified cross-validation on F1 within
-each run's training data, so the held-out category is never seen during tuning. The test threshold is fixed at
-0.5. We report accuracy, precision, recall, F1, FPR, ROC-AUC and average precision (AP) for E1, and recall
-(with 95\% Wilson intervals) and normal FPR for E2. Every E1 and E2 run is repeated for \NumSeeds{} seeds fixed
-in advance (42, 7, 21, 1--6, 8), each with its own CV, i.e.\ \NumFitsMain{} tuned runs. Paired model
-differences on E1 are tested with McNemar's test and 1,000-sample bootstrap intervals.
+\subsection{Validation Strategy and Metrics}
+Hyperparameters are chosen by 3-fold stratified cross-validation on F1 within each run's training data, so the
+held-out category is never seen during tuning, and the official test set is used only once per run for scoring.
+The test threshold is fixed at 0.5. For E1 we report accuracy, precision, recall, F1, FPR, ROC-AUC and average
+precision (AP). For E2 we report recall with 95\% Wilson intervals and normal FPR. Recall and FPR are the main
+measures because they map directly to missed intrusions and to analyst workload. Every E1 and E2 run is repeated
+for \NumSeeds{} seeds fixed in advance (42, 7, 21, 1 to 6, and 8), each with its own CV, which gives
+\NumFitsMain{} tuned runs. We test paired model differences on E1 with McNemar's test and 1,000-sample bootstrap
+intervals.
 
-\textbf{Additional analyses.} (a) \emph{Thresholds:} for each run, 20\% of the training rows (stratified by
-category) are held back; on these validation rows we take the threshold that maximises F1, and the lowest
-threshold with validation FPR $\le 1\%$, and then apply both to the test set. (b) \emph{Overlap:} exact
-feature-vector matches between held-out test flows and the remaining training data, and nearest-neighbour
-distances in a standardised log space with categorical mismatches made distant, evaluated at tolerances of
-0--2 standard units. (c) \emph{Shortcut ablation:} E1 and E2 without TTL fields (\texttt{sttl},
-\texttt{dttl}, \texttt{ct\_state\_ttl}), without TTL and \texttt{proto}, and without the four engineered
-features, each re-tuned by CV. Dropping only the ``rare protocol'' one-hot column would not remove the
-information, since the all-zero pattern still identifies it, so \texttt{proto} is removed entirely.
-(d) \emph{Errors:} missed vs.\ detected held-out flows vs.\ normal flows, the label of each held-out flow's
-nearest training neighbour, and permutation importance on a training-only validation split for all three
-models. (e) \emph{Anomaly baseline:} an Isolation Forest fitted on normal training flows only, with its
-threshold at the 99th (or 95th) percentile of scores on held-back normal training flows, alone and OR-ed with
-XGBoost.
+\subsection{Additional Analyses}
+To study thresholds, we hold back 20\% of the training rows of each run (stratified by category). On these
+validation rows we take the threshold that maximises F1, and the lowest threshold with validation FPR $\le 1\%$,
+and then apply both to the test set. To audit overlap, we count exact feature-vector matches between held-out test
+flows and the remaining training data, and measure nearest-neighbour distances in a standardised log space where
+categorical mismatches count as distant, at tolerances of 0 to 2 standard units. For the shortcut ablation, we
+rerun E1 and E2 without the TTL fields (\texttt{sttl}, \texttt{dttl}, \texttt{ct\_state\_ttl}), without TTL and
+\texttt{proto}, and without the four engineered features, re-tuning each variant by CV. Dropping only the ``rare
+protocol'' one-hot column would leave the information in place, since the all-zero pattern still identifies it,
+so \texttt{proto} is removed entirely. The error analysis compares missed, detected and normal flows, the label of
+each held-out flow's nearest training neighbour, and permutation importance on a training-only validation split. Finally, an Isolation Forest fitted on normal training
+flows only serves as an anomaly baseline, with its threshold at the 99th (or 95th) percentile of scores on
+held-back normal training flows, alone and combined with XGBoost by a logical OR.
 
-\textbf{Tools and reproducibility.} Python 3.12 with pandas 3.1.1, NumPy 2.5.5, scikit-learn 1.9.1,
-XGBoost 3.4.1 and SciPy 1.18.1 (pinned in \texttt{requirements-lock.txt}). The shared package
-\texttt{zerotrace} holds the data checks, pipeline and models; \texttt{run\_final.py} runs every experiment,
-\texttt{summarize\_final.py} writes every number in this report, and \texttt{reproduce\_all.py} rebuilds
-everything (about one hour on a 10-core laptop) after unit tests that include an exact reproduction of the
-Progress Report~2 seed-42 confusion counts. Code and data instructions: \cite{repo}.
+\subsection{Tools and Reproducibility}\label{sec:repro}
+The code uses Python 3.12 with pandas 3.1.1, NumPy 2.5.5, scikit-learn 1.9.1, XGBoost 3.4.1 and SciPy 1.18.1,
+pinned in \texttt{requirements-lock.txt}. The shared package \texttt{zerotrace} holds the data checks, pipeline and
+models. \texttt{run\_final.py} runs every experiment stage, \texttt{summarize\_final.py} writes every number and
+table in this report from the result files (no number is typed by hand), and \texttt{make\_figures.py} draws the
+figures. After cloning \RepoURL{} and installing the lock file, \texttt{python reproduce\_all.py} runs the unit
+tests and then rebuilds all results, figures and this report (about one hour on a 10-core laptop;
+\texttt{--quick} gives a 3-minute smoke test). The seven unit tests check the cleaning counts, the absence of label
+features, fold-only preprocessing, the metrics, and an exact reproduction of the Progress Report~2 seed-42
+confusion counts. The repository README gives the dataset download links, the expected file names and digests,
+and one command per stage.

@@ -1,37 +1,57 @@
-Figures and tables supporting Section~\ref{sec:results} (all from \texttt{results/final/}; seed 42 unless stated).
+Figures supporting Sections~\ref{sec:data} and~\ref{sec:results} (all from \texttt{results/final/}; seed 42 unless
+stated).
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=.32\textwidth]{../figures/final/fig02_protocol.pdf}\hfill
-\includegraphics[width=.32\textwidth]{../figures/final/fig20_nearest_neighbour.pdf}\hfill
-\includegraphics[width=.32\textwidth]{../figures/final/fig16_base_rate_precision.pdf}
-\caption{Left: E1 and E2 training/test composition (Fuzzers held out as the example). Centre: held-out recall
-against the share of held-out flows whose nearest training neighbour is normal; Fuzzers stands apart.
-Right: expected alert precision at different base rates, using each model's test recall and FPR.}
-\label{fig:nn}\label{fig:prev}
+\includegraphics[width=.49\textwidth]{../figures/final/fig06_correlation.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig07_feature_distributions.pdf}
+\caption[Feature correlations and normal vs.\ attack distributions]{Left: Pearson correlations of numeric features
+(training partition). Right: normal vs.\ attack distributions of selected features.}
+\label{fig:eda}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.49\textwidth]{../figures/final/fig02_protocol.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig09_roc_pr_e1.pdf}
+\caption[E1/E2 data composition and E1 ROC and precision-recall curves]{Left: E1 and E2 training and test
+composition (Fuzzers held out as the example). Right: E1 ROC and precision-recall curves.}
+\label{fig:protocol}
 \end{figure}
 
 \begin{figure}[h]
 \centering
 \includegraphics[width=.49\textwidth]{../figures/final/fig08_confusion_e1.pdf}\hfill
-\includegraphics[width=.49\textwidth]{../figures/final/fig11_e1_vs_e2_dumbbell.pdf}
-\caption{Left: E1 confusion matrices. Right: per-category recall seen (E1) vs.\ held out (E2).}
+\includegraphics[width=.40\textwidth]{../figures/final/fig20_nearest_neighbour.pdf}
+\caption[E1 confusion matrices and held-out recall vs.\ normal nearest neighbours]{Left: E1 confusion matrices on the official test set (seed 42, $t=0.5$). Right: held-out recall against the share of held-out flows whose nearest training neighbour is normal (one point per category and model); Fuzzers stands apart.}
+\label{fig:cm}\label{fig:nn}
 \end{figure}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=.49\textwidth]{../figures/final/fig18_permutation_importance.pdf}\hfill
-\includegraphics[width=.49\textwidth]{../figures/final/fig17_ablation.pdf}
-\caption{Left: permutation importance on a training-only validation split (association, not causation).
-Right: shortcut and feature ablation.}
-\label{fig:imp}
+\includegraphics[width=.49\textwidth]{../figures/final/fig11_e1_vs_e2_dumbbell.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig12_e2_recall_heatmap.pdf}
+\caption[Per-category recall seen vs.\ held out, and E2 recall heatmap]{Left: per-category recall seen (E1) vs.\
+held out (E2). Right: E2 held-out recall by model and category.}
+\label{fig:dumbbell}
 \end{figure}
 
 \begin{figure}[h]
 \centering
 \includegraphics[width=.49\textwidth]{../figures/final/fig13_e2_fpr.pdf}\hfill
 \includegraphics[width=.49\textwidth]{../figures/final/fig23_score_distributions.pdf}
-\caption{Left: normal-traffic FPR in each E2 run. Right: score distributions with Fuzzers held out.}
+\caption[E2 normal FPR and score distributions]{Left: normal-traffic FPR in each E2 run. Right: score distributions
+with Fuzzers held out.}
+\label{fig:e2fpr}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.49\textwidth]{../figures/final/fig18_permutation_importance.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig17_ablation.pdf}
+\caption[Permutation importance and ablation]{Left: permutation importance on a training-only validation split
+(association, not causation). Right: shortcut and feature ablation.}
+\label{fig:imp}
 \end{figure}
 
 \begin{figure}[h]
@@ -39,20 +59,25 @@ Right: shortcut and feature ablation.}
 \includegraphics[width=.40\textwidth]{../figures/final/fig14_seed_spread.pdf}\hfill
 \includegraphics[width=.40\textwidth]{../figures/final/fig21_near_duplicate.pdf}\hfill
 \includegraphics[width=.18\textwidth]{../figures/final/fig24_timing.pdf}
-\caption{Left: spread over \NumSeeds{} seeds. Centre: recall on held-out flows farther than each distance
-tolerance from all training flows. Right: single-thread training and per-flow prediction time.}
+\caption[Seed spread, near-duplicate audit and timing]{Left: spread over \NumSeeds{} seeds. Centre: recall on
+held-out flows farther than each distance tolerance from all training flows. Right: single-thread training and
+per-flow prediction time.}
+\label{fig:neardup}
 \end{figure}
-
-\begin{table}[h]
-\caption{Isolation Forest (normal-only, 99th-percentile threshold) vs.\ XGBoost and their OR combination}\label{tab:iso}
-\centering\small
-\input{tables/iforest.tex}
-\end{table}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=.49\textwidth]{../figures/final/fig06_correlation.pdf}\hfill
-\includegraphics[width=.49\textwidth]{../figures/final/fig07_feature_distributions.pdf}
-\caption{Left: Pearson correlations of numeric features (training partition). Right: normal vs.\ attack
-distributions of selected features.}
+\includegraphics[width=.49\textwidth]{../figures/final/fig22_isolation_forest.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig16_base_rate_precision.pdf}
+\caption[Isolation Forest baseline and alert precision at different base rates]{Left: Isolation Forest
+(normal-only) against XGBoost. Right: expected alert precision at different base rates, using each model's test
+recall and FPR.}
+\label{fig:prev}
 \end{figure}
+
+\begin{table}[h]
+\caption[Isolation Forest vs.\ XGBoost and their OR combination]{Isolation Forest (IF; normal-only, 99th-percentile
+threshold) against XGBoost and their OR combination. E1 row: full test set; other rows: E2 runs.}\label{tab:iso}
+\centering\small
+\input{tables/iforest.tex}
+\end{table}

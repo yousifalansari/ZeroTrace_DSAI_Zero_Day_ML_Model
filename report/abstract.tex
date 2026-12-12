@@ -6,8 +6,8 @@ cross-validation. All models detect \NumLRERecall{}--\NumXGBERecall{} of attacks
 attack families remain detectable when held out (mean held-out recall \NumXGBSeedEtwo{} for XGBoost). Fuzzers is
 the exception: recall falls from about 0.91 to \NumXGBFuzzersRecall{}--\NumLRFuzzersRecall{}, because the missed
 flows are two-way sessions that sit next to normal traffic in feature space, and the best E1 model (XGBoost) is
-the worst on it. The default threshold flags \NumXGBEFpr{}--\NumLREFpr{} of normal test flows; a threshold chosen
-on training-only validation data lowers XGBoost's false-positive rate to \NumXGBThrFpr{} but also lowers
-held-out recall. Duplicate, near-duplicate and TTL-shortcut audits show that these findings are not artefacts of
-repeated records or a single testbed field. Classical detectors can be trusted for unseen attacks that behave like
-known ones, but not for attacks that imitate normal sessions.
+the worst on it. The default threshold flags \NumXGBEFpr{}--\NumLREFpr{} of normal test flows. A threshold chosen
+on training-only validation data lowers XGBoost's false-positive rate to \NumXGBThrFpr{} at the cost of held-out
+recall. Duplicate, near-duplicate and TTL-shortcut audits show that these findings do not come from repeated
+records or a single testbed field. Classical detectors can be relied on for unseen attacks that behave like known
+ones, while attacks that imitate normal sessions need other defences.

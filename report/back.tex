@@ -1,66 +1,69 @@
-% ---------------------------------------------------------------- Sections 6-8 and references
+% ---------------------------------------------------------------- Sections VI-VIII and references
 \section{Ethical Considerations}\label{sec:ethics}
-\textbf{Data source, permission and privacy.} UNSW-NB15 is published by UNSW Canberra for research use with a
-request to cite the authors, which we do \cite{moustafa2015,unsw}. The traffic was generated in a cyber-range
-testbed and the partition files contain flow statistics only, with no payloads, IP addresses or personal data,
-so consent does not arise. Applying the same method to a real organisation's traffic would need a lawful basis,
-data minimisation and access control, because flow logs reveal who talks to whom.
+\subsection{Data Source, Permission and Privacy}
+UNSW-NB15 is published by UNSW Canberra for research use with a request to cite the authors, which we do
+\cite{moustafa2015,unsw}. The traffic was generated in a cyber-range testbed, and the partition files contain flow
+statistics only, with no payloads, IP addresses or personal data, so no individual's consent is involved. Applying
+the same method to a real organisation's traffic would need a lawful basis, data minimisation and access control,
+because flow logs show who communicates with whom and when, even without payloads.
 
-\textbf{Bias across classes and traffic types.} Performance is uneven: rare families (44 Worms test flows) have
-wide intervals, and Fuzzers-like traffic is systematically missed. The TTL shift (Fig.~\ref{fig:sttl}) also
-creates bias against legitimate traffic: normal flows whose TTL resembles the attack range draw most of the
-false alarms, so on a real network particular hosts or device types could be flagged over and over.
+\subsection{Bias Across Classes and Traffic Types}
+Performance is uneven across classes. Rare families (44 Worms test flows) have wide intervals, and Fuzzers-like
+traffic is systematically missed. The TTL shift (Fig.~\ref{fig:sttl}) also creates bias against legitimate
+traffic: normal flows whose TTL resembles the attack range draw most of the false alarms, so on a real network
+particular hosts, operating systems or device types could be flagged again and again while others never are.
 
-\textbf{Consequences of errors and limits on use.} A false negative lets an intrusion continue; a false positive
-costs analyst time, and an E1 FPR of \NumXGBEFpr{}--\NumLREFpr{} at the default threshold would bury real alerts (alert fatigue).
-Neither error should trigger automatic blocking of a user or host. These results must not be presented as
-zero-day protection, and a model like these should only support, not replace, analyst decisions. The error
-analysis also shows which traffic evades the models, which an adversary could exploit; we report it at the
-level of flow statistics, as the research literature does, to motivate defences rather than evasion.
+\subsection{Consequences of Incorrect Predictions and Limits on Use}
+A false negative lets an intrusion continue unnoticed. A false positive costs analyst time, and an E1 FPR of
+\NumXGBEFpr{}--\NumLREFpr{} at the default threshold would bury real alerts (alert fatigue). Neither error should trigger automatic blocking of a user or host. These results
+must not be presented as zero-day protection, and a model like these should support analyst decisions rather than
+replace them. The error analysis shows which traffic evades the models; we report it only as aggregate flow
+statistics, as the research literature does.
 
-\textbf{Steps taken.} The test partition was never used for training, tuning or threshold choice; thresholds were
-chosen on training-only validation data; duplicate, overlap and shortcut audits are reported so that inflated
-results are visible; uncertainty is reported as Wilson intervals and seed spread; results are given per
-category rather than as one average; the scope limits are stated throughout; and all code is public so the
-results can be checked.
+\subsection{Steps Taken to Reduce the Risks}
+The test partition was never used for training, tuning or threshold choice, and thresholds were chosen on
+training-only validation data. Duplicate, overlap and shortcut audits are reported so that inflated results are
+visible. Uncertainty is reported as Wilson intervals and seed spread, results are given per category so that weak
+families are not hidden, the scope limits are stated, and all code is public.
 
 \section{Team Contributions}\label{sec:team}
-Table~\ref{tab:team} lists the project tasks and who completed them. Evidence: the shared GitHub repository
-\cite{repo}, whose commit history records the code, results and report files; section ownership and peer review
-recorded in Progress Reports~1 and~2; and the team meeting log in Appendix~\ref{app:log}.
+Table~\ref{tab:team} states the work completed by each member. The workload was intentionally unequal, with Yousif Alansari leading the
+project and its technical core.
 
 \begin{table}[t]
-\caption{Project tasks and team members}\label{tab:team}
-\centering\footnotesize
-\begin{tabular}{p{0.66\columnwidth}p{0.24\columnwidth}}
+\caption[Team members and completed work]{Team members and their completed work}\label{tab:team}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\columnwidth}>{\raggedright\arraybackslash}p{0.75\columnwidth}@{}}
 \toprule
-Task & Member(s) \\
+Member & Contribution \\
 \midrule
-Problem definition, objectives, scope & \Who \\
-Literature review (12 studies), comparison table, IEEE references & \Who \\
-Dataset access, verification (counts, SHA-256), documentation & \Who \\
-Exploratory analysis and data-quality audit & \Who \\
-Cleaning and feature pipeline (dedup, engineered features, encoding) & \Who \\
-Model implementation (LR, RF, XGBoost), grids, class weighting & \Who \\
-E1/E2 experiment runner and Progress Report 2 results & \Who \\
-Final analyses: seeds, thresholds, ablation, overlap, errors, anomaly baseline, significance & \Who \\
-Code consolidation, unit tests, reproducibility scripts, README & \Who \\
-Figures and tables & \Who \\
-Report writing: Introduction, Methodology & \Who \\
-Report writing: Dataset, Results and Analysis & \Who \\
-Report writing: Related Work, Ethics, Conclusion & \Who \\
-Report integration, editing and peer review & \Who \\
-Poster design and presentation preparation & \Who \\
+Yousif Alansari\newline F2400202 & Project lead and scope; research design (E1/E2 LOACO); data audit, cleaning and
+leakage-free pipeline; experiment framework and 300-run study; threshold, ablation, overlap and error analyses;
+reproducibility; figures, report, poster \\
+Sayed Ahmed\newline F2400231 & Literature review and related work; Isolation Forest baseline and significance tests;
+ethics and conclusions; IEEE references \\
+Ahmed Hazeem\newline F2400204 & Introduction and problem statement; objectives; methodology write-up; meeting log and
+proofreading \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Changes from the proposal work plan.} The research question, target, models and E1/E2 design are
-unchanged. Added after the data-quality findings: duplicate and conflicting-label cleaning, exact and
-near-duplicate overlap audits, the TTL/protocol shortcut ablation, training-only thresholds, ten-seed repeats
-with significance tests, and a normal-only anomaly baseline. Not done: a temporal or cross-dataset evaluation,
-because the partitions carry no defensible time or network metadata. \Who[Describe any change in who did what
-compared with the proposal plan.]
+The evidence is in three places: the shared GitHub repository \cite{repo}, which records every code, result,
+report and poster commit with its author and date (Appendix~\ref{app:task}); the log of the ten team meetings
+(Appendix~\ref{app:log}); and the section ownership and peer review recorded in the two progress reports. Yousif reviewed Sayed's first version of the extended experiments
+(December 10), found that its seed runs mixed settings from different experiment versions, and rewrote the runner
+so that every run follows one protocol, keeping Sayed's anomaly baseline and significance tests. Ahmed proofread
+the integrated report, and each section was reviewed by a member other than its author.
+
+The research question, target, models and E1/E2 design are unchanged from the proposal. In scope, the
+data-quality findings led us to add duplicate and conflicting-label cleaning, the overlap audits, the TTL and
+protocol ablation, training-only thresholds, ten-seed repeats with significance tests and the anomaly baseline; a
+temporal or cross-dataset test was dropped because the partitions carry no usable time or network metadata. In
+roles, the proposal had Ahmed leading model implementation and Sayed leading the results analysis, final report
+and presentation. Model implementation moved to Yousif, who already owned the data pipeline, so that one codebase
+covered preprocessing, models and evaluation, and Yousif also led the analysis, report integration and poster.
+Sayed kept the literature review and references and took the anomaly baseline and significance tests, and Ahmed
+took the problem framing, methodology text, meeting log and proofreading.
 
 \section{Conclusion and Future Work}\label{sec:conclusion}
 \input{conclusion.tex}

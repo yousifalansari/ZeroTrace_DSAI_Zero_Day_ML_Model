@@ -4,30 +4,52 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{xcolor}
 \usepackage{cite}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{balance}
 
-% Placeholder for team-member names (shown in red until filled in).
-\newcommand{\Who}[1][{[name(s)]}]{\textcolor{red}{\textit{#1}}}
+\definecolor{aubhblue}{HTML}{16478E}
+\definecolor{aubhred}{HTML}{D02030}
+\newcommand{\RepoURL}{\url{https://github.com/yousifalansari/ZeroTrace_DSAI_Zero_Day_ML_Model}}
+\newcommand{\ResearchQuestion}{Can a supervised detector trained on known attack families flag an attack family it has
+never seen as malicious, and how far do its detection and false-alarm rates fall from the conventional
+closed-set test?}
 
 % Every number below comes from results/final/ via summarize_final.py.
 \input{numbers.tex}
 
 \begin{document}
 
-\title{Can Supervised Detectors Flag Attack Families They Never Saw?\\
-A Category-Held-Out Evaluation on UNSW-NB15}
+% ---------------------------------------------------------------- front matter (not counted in the 8 pages)
+\pagenumbering{roman}
+\onecolumn
+\input{cover.tex}
+
+% ---------------------------------------------------------------- 8-page body
+\twocolumn
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\title{Detecting Previously Unseen Network Attacks:\\
+A Category-Held-Out Evaluation of Machine Learning Detectors on UNSW-NB15}
 
 \author{
 \IEEEauthorblockN{Yousif Alansari (F2400202), Ahmed Hazeem (F2400204), Sayed Ahmed (F2400231)}
 \IEEEauthorblockA{College of Engineering and Computing, American University of Bahrain\\
-DSAI 310: Introduction to Data Science (Section 2), Dr.\ Maqbool Khan --- Final Report, December 2026}
+DSAI 310: Introduction to Data Science (Section 2), Dr.\ Maqbool Khan, Fall 2026\\
+Code and data instructions: \RepoURL}
 }
 
+\IEEEaftertitletext{\vspace{-0.6\baselineskip}\noindent\centering
+\fcolorbox{aubhblue}{aubhblue!6}{\parbox{0.9\textwidth}{\centering\small
+\textcolor{aubhblue}{\textsc{Research question.}} \ResearchQuestion}}\par\vspace{0.9\baselineskip}}
+
 \maketitle
+\thispagestyle{plain}
+\pagestyle{plain}
 
 \begin{abstract}
 \input{abstract.tex}

@@ -9,5 +9,5 @@ cd report
 tectonic --keep-intermediates main.tex
 cp main.pdf DSAI310_Final_Report.pdf
 "../$PY" build_docx.py
-rm -f main.aux main.log main.out main.pdf
+rm -f main.aux main.log main.out main.pdf main.toc main.lof main.lot _docx_render.pdf
 echo "Report: report/DSAI310_Final_Report.pdf and report/DSAI310_Final_Report.docx"
