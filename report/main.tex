@@ -1,0 +1,49 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance}
+
+% Placeholder for team-member names (shown in red until filled in).
+\newcommand{\Who}[1][{[name(s)]}]{\textcolor{red}{\textit{#1}}}
+
+% Every number below comes from results/final/ via summarize_final.py.
+\input{numbers.tex}
+
+\begin{document}
+
+\title{Can Supervised Detectors Flag Attack Families They Never Saw?\\
+A Category-Held-Out Evaluation on UNSW-NB15}
+
+\author{
+\IEEEauthorblockN{Yousif Alansari (F2400202), Ahmed Hazeem (F2400204), Sayed Ahmed (F2400231)}
+\IEEEauthorblockA{College of Engineering and Computing, American University of Bahrain\\
+DSAI 310: Introduction to Data Science (Section 2), Dr.\ Maqbool Khan --- Final Report, December 2026}
+}
+
+\maketitle
+
+\begin{abstract}
+\input{abstract.tex}
+\end{abstract}
+
+\begin{IEEEkeywords}
+intrusion detection, zero-day attacks, UNSW-NB15, leave-one-category-out, XGBoost, random forest, false positives
+\end{IEEEkeywords}
+
+\input{front.tex}
+\input{results.tex}
+\input{back.tex}
+
+\clearpage
+\onecolumn
+\appendices
+\input{appendix.tex}
+
+\end{document}

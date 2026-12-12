@@ -1,0 +1,20 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+ & Variant & E1 rec. & E1 FPR & E1 AUC & E2 rec. & E2 FPR & Fuzz rec. \\
+\midrule
+LR & All features & 0.980 & 0.335 & 0.965 & 0.909 & 0.324 & 0.489 \\
+LR & No TTL & 0.951 & 0.350 & 0.932 & 0.836 & 0.340 & 0.478 \\
+LR & No TTL, no proto & 0.948 & 0.354 & 0.920 & 0.906 & 0.345 & 0.510 \\
+LR & No engineered & 0.979 & 0.335 & 0.965 & 0.909 & 0.323 & 0.494 \\
+\midrule
+RF & All features & 0.986 & 0.271 & 0.979 & 0.933 & 0.242 & 0.465 \\
+RF & No TTL & 0.985 & 0.273 & 0.977 & 0.933 & 0.246 & 0.469 \\
+RF & No TTL, no proto & 0.985 & 0.271 & 0.976 & 0.931 & 0.246 & 0.466 \\
+RF & No engineered & 0.987 & 0.282 & 0.977 & 0.940 & 0.252 & 0.510 \\
+\midrule
+XGB & All features & 0.986 & 0.249 & 0.985 & 0.928 & 0.242 & 0.417 \\
+XGB & No TTL & 0.981 & 0.252 & 0.983 & 0.918 & 0.245 & 0.377 \\
+XGB & No TTL, no proto & 0.981 & 0.253 & 0.982 & 0.917 & 0.245 & 0.385 \\
+XGB & No engineered & 0.986 & 0.253 & 0.985 & 0.929 & 0.245 & 0.419 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,58 @@
+Figures and tables supporting Section~\ref{sec:results} (all from \texttt{results/final/}; seed 42 unless stated).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.32\textwidth]{../figures/final/fig02_protocol.pdf}\hfill
+\includegraphics[width=.32\textwidth]{../figures/final/fig20_nearest_neighbour.pdf}\hfill
+\includegraphics[width=.32\textwidth]{../figures/final/fig16_base_rate_precision.pdf}
+\caption{Left: E1 and E2 training/test composition (Fuzzers held out as the example). Centre: held-out recall
+against the share of held-out flows whose nearest training neighbour is normal; Fuzzers stands apart.
+Right: expected alert precision at different base rates, using each model's test recall and FPR.}
+\label{fig:nn}\label{fig:prev}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.49\textwidth]{../figures/final/fig08_confusion_e1.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig11_e1_vs_e2_dumbbell.pdf}
+\caption{Left: E1 confusion matrices. Right: per-category recall seen (E1) vs.\ held out (E2).}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.49\textwidth]{../figures/final/fig18_permutation_importance.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig17_ablation.pdf}
+\caption{Left: permutation importance on a training-only validation split (association, not causation).
+Right: shortcut and feature ablation.}
+\label{fig:imp}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.49\textwidth]{../figures/final/fig13_e2_fpr.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig23_score_distributions.pdf}
+\caption{Left: normal-traffic FPR in each E2 run. Right: score distributions with Fuzzers held out.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.40\textwidth]{../figures/final/fig14_seed_spread.pdf}\hfill
+\includegraphics[width=.40\textwidth]{../figures/final/fig21_near_duplicate.pdf}\hfill
+\includegraphics[width=.18\textwidth]{../figures/final/fig24_timing.pdf}
+\caption{Left: spread over \NumSeeds{} seeds. Centre: recall on held-out flows farther than each distance
+tolerance from all training flows. Right: single-thread training and per-flow prediction time.}
+\end{figure}
+
+\begin{table}[h]
+\caption{Isolation Forest (normal-only, 99th-percentile threshold) vs.\ XGBoost and their OR combination}\label{tab:iso}
+\centering\small
+\input{tables/iforest.tex}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.49\textwidth]{../figures/final/fig06_correlation.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig07_feature_distributions.pdf}
+\caption{Left: Pearson correlations of numeric features (training partition). Right: normal vs.\ attack
+distributions of selected features.}
+\end{figure}

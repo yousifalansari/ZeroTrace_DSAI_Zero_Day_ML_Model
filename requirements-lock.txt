@@ -8,3 +8,4 @@ xgboost==3.4.1
 matplotlib==3.11.2
 pyarrow==26.0.1
 pytest==9.2.0
+python-docx==1.2.0

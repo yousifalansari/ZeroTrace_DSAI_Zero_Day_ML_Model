@@ -7,6 +7,7 @@ xgboost>=2.0
 matplotlib>=3.8
 pyarrow>=15
 pytest>=8
+python-docx>=1.1   # Word version of the report
 # Only needed for the exploratory notebook:
 seaborn>=0.13
 statsmodels>=0.14

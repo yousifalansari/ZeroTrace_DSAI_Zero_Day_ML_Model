@@ -24,9 +24,8 @@ SEED = 42
 # final-report scripts and the demo use exactly the same features and models).
 from zerotrace.config import CATEG, CATEGORY, EXPECTED, ID, TARGET
 from zerotrace.data import clean_train, load_data
-from zerotrace.features import FlowFeatures, Log1p  # noqa: F401  (re-exported for older imports)
-from zerotrace.metrics import get_metrics, wilson
-from zerotrace.models import build_model, fit_eval  # noqa: F401
+from zerotrace.metrics import wilson
+from zerotrace.models import fit_eval
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("--data-dir",type=Path,default=Path("data")); ap.add_argument("--seed",type=int,default=SEED)
@@ -39,7 +38,7 @@ def main():
     models=["Logistic Regression","Random Forest"]
     if args.include_xgboost:
         try:
-            from xgboost import XGBClassifier  # noqa: F401
+            import xgboost  # noqa: F401  (availability check)
             models.append("XGBoost")
         except Exception as exc:
             print(f"Skipping XGBoost: {exc}",flush=True)

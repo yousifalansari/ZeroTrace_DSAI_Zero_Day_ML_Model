@@ -89,19 +89,22 @@ def arrow(ax, x0, y0, x1, y1):
 
 def fig_workflow():
     fig, ax = plt.subplots(figsize=(W2, 2.25))
-    ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
+    ax.set_xlim(-.02, 1.02); ax.set_ylim(.05, 1.0); ax.axis("off")
     c_data, c_prep, c_model, c_eval = "#eef5fe", "#fdf0e8", "#e6f7f3", "#f3f3f3"
-    box(ax, .00, .62, .15, .30, "UNSW-NB15\nofficial partitions\ntrain 175,341\ntest 82,332", c_data)
-    box(ax, .19, .62, .17, .30, "Verify & clean (train)\nshape, counts, SHA-256\n−67,601 duplicates\n−458 conflicting labels", c_data)
-    box(ax, .40, .62, .22, .30, "Fold-local pipeline\n4 engineered features\n|r|>0.95 pruning · log1p\nscaling · one-hot (rare→other)", c_prep)
-    box(ax, .66, .62, .15, .30, "Models\nLR (baseline)\nRandom Forest\nXGBoost", c_model)
-    box(ax, .85, .62, .15, .30, "3-fold stratified CV\ngrid search on F1\n(training data only)", c_model)
-    for x0, x1 in [(.15, .19), (.36, .40), (.62, .66), (.81, .85)]:
-        arrow(ax, x0, .77, x1, .77)
+    xs, ws = [.005, .19, .385, .615, .80], [.15, .165, .195, .155, .19]
+    texts = ["UNSW-NB15\nofficial partitions\ntrain 175,341\ntest 82,332",
+             "Verify & clean (train)\nshape, counts, SHA-256\n−67,601 duplicates\n−458 conflicting labels",
+             "Fold-local pipeline\n4 engineered features\n|r|>0.95 pruning · log1p\nscaling · one-hot",
+             "Models\nLR (baseline)\nRandom Forest\nXGBoost",
+             "3-fold stratified CV\ngrid search on F1\n(training data only)"]
+    for x, w, t, c in zip(xs, ws, texts, [c_data, c_data, c_prep, c_model, c_model]):
+        box(ax, x, .62, w, .30, t, c)
+    for i in range(4):
+        arrow(ax, xs[i] + ws[i] + .004, .77, xs[i + 1] - .004, .77)
     box(ax, .05, .10, .26, .34, "E1 reference\ntrain: all 9 attack categories + Normal\ntest: full official test set", c_eval)
     box(ax, .37, .10, .26, .34, "E2 leave-one-category-out\ntrain: Normal + 8 categories\ntest: Normal + the held-out one\n(9 runs per model)", c_eval)
-    box(ax, .69, .10, .31, .34, "Analyses\n10 seeds · Wilson CIs · thresholds from\ntrain-only validation · TTL/proto ablation\nnear-duplicates · errors · importance", c_eval)
-    ax.plot([.925, .925], [.62, .52], color=INK2, lw=.8); ax.plot([.18, .925], [.52, .52], color=INK2, lw=.8)
+    box(ax, .685, .10, .305, .34, "Analyses\n10 seeds · Wilson CIs · thresholds from\ntrain-only validation · TTL/proto ablation\nnear-duplicates · errors · importance", c_eval)
+    ax.plot([.895, .895], [.62, .52], color=INK2, lw=.8); ax.plot([.18, .895], [.52, .52], color=INK2, lw=.8)
     for xm in (.18, .50, .845):
         arrow(ax, xm, .52, xm, .445)
     ax.text(.5, .985, "Official test labels are used only for final scoring, never for fitting, tuning or thresholds",

@@ -29,7 +29,12 @@ def main():
     if not a.quick:
         run([py, "summarize_final.py"])
         run([py, "make_figures.py"])
-    print("\nDone. Tables: results/final/  Figures: figures/final/")
+        import shutil
+        if shutil.which("tectonic") and shutil.which("pandoc"):
+            run(["bash", "report/build_report.sh"])
+        else:
+            print("Tectonic/pandoc not found: skipping the report rebuild (see README).")
+    print("\nDone. Tables: results/final/  Figures: figures/final/  Report: report/")
 
 
 if __name__ == "__main__":

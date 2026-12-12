@@ -1,0 +1,14 @@
+On UNSW-NB15, LR, RF and XGBoost flag most attack families as malicious even when the family is absent from
+training: mean held-out recall is \NumLRSeedEtwo{}, \NumRFSeedEtwo{} and \NumXGBSeedEtwo{}, only
+\NumXGBSeedGap{}--\NumLRSeedGap{} below the conventional result, and stable across \NumSeeds{} seeds. The
+average hides one systematic failure. Held-out Fuzzers flows that look like normal two-way sessions are missed by
+every model, and no threshold, feature drop or normal-only detector we tried recovers them, which suggests that the limit lies in the flow features rather than the classifier. Default-threshold false-positive rates of
+\NumXGBEFpr{}--\NumLREFpr{} are concentrated on normal test traffic that differs from the training partition, and lowering them with a
+validation-chosen threshold trades away unseen-attack recall. E1 scores alone are therefore not a sound basis for
+choosing a detector; per-category held-out recall and the false-alarm rate should be reported together.
+
+\textbf{Future work.} (1) Add session- and host-level features (handshake completion, request patterns,
+inter-flow timing) aimed at Fuzzers-like traffic, and fuse anomaly and classifier scores on them. (2) Repeat E2
+on a second dataset (e.g., CIC-IDS2017 or the NetFlow versions in \cite{sarhan2023}) and, where timestamps allow,
+with a temporal split. (3) Cluster near-duplicate flows and hold out whole clusters. (4) Calibrate scores and set
+thresholds for a fixed daily alert budget on realistic base rates.

@@ -1,0 +1,110 @@
+% ---------------------------------------------------------------- Sections 6-8 and references
+\section{Ethical Considerations}\label{sec:ethics}
+\textbf{Data source, permission and privacy.} UNSW-NB15 is published by UNSW Canberra for research use with a
+request to cite the authors, which we do \cite{moustafa2015,unsw}. The traffic was generated in a cyber-range
+testbed and the partition files contain flow statistics only, with no payloads, IP addresses or personal data,
+so consent does not arise. Applying the same method to a real organisation's traffic would need a lawful basis,
+data minimisation and access control, because flow logs reveal who talks to whom.
+
+\textbf{Bias across classes and traffic types.} Performance is uneven: rare families (44 Worms test flows) have
+wide intervals, and Fuzzers-like traffic is systematically missed. The TTL shift (Fig.~\ref{fig:sttl}) also
+creates bias against legitimate traffic: normal flows whose TTL resembles the attack range draw most of the
+false alarms, so on a real network particular hosts or device types could be flagged over and over.
+
+\textbf{Consequences of errors and limits on use.} A false negative lets an intrusion continue; a false positive
+costs analyst time, and an E1 FPR of \NumXGBEFpr{}--\NumLREFpr{} at the default threshold would bury real alerts (alert fatigue).
+Neither error should trigger automatic blocking of a user or host. These results must not be presented as
+zero-day protection, and a model like these should only support, not replace, analyst decisions. The error
+analysis also shows which traffic evades the models, which an adversary could exploit; we report it at the
+level of flow statistics, as the research literature does, to motivate defences rather than evasion.
+
+\textbf{Steps taken.} The test partition was never used for training, tuning or threshold choice; thresholds were
+chosen on training-only validation data; duplicate, overlap and shortcut audits are reported so that inflated
+results are visible; uncertainty is reported as Wilson intervals and seed spread; results are given per
+category rather than as one average; the scope limits are stated throughout; and all code is public so the
+results can be checked.
+
+\section{Team Contributions}\label{sec:team}
+Table~\ref{tab:team} lists the project tasks and who completed them. Evidence: the shared GitHub repository
+\cite{repo}, whose commit history records the code, results and report files; section ownership and peer review
+recorded in Progress Reports~1 and~2; and the team meeting log in Appendix~\ref{app:log}.
+
+\begin{table}[t]
+\caption{Project tasks and team members}\label{tab:team}
+\centering\footnotesize
+\begin{tabular}{p{0.66\columnwidth}p{0.24\columnwidth}}
+\toprule
+Task & Member(s) \\
+\midrule
+Problem definition, objectives, scope & \Who \\
+Literature review (12 studies), comparison table, IEEE references & \Who \\
+Dataset access, verification (counts, SHA-256), documentation & \Who \\
+Exploratory analysis and data-quality audit & \Who \\
+Cleaning and feature pipeline (dedup, engineered features, encoding) & \Who \\
+Model implementation (LR, RF, XGBoost), grids, class weighting & \Who \\
+E1/E2 experiment runner and Progress Report 2 results & \Who \\
+Final analyses: seeds, thresholds, ablation, overlap, errors, anomaly baseline, significance & \Who \\
+Code consolidation, unit tests, reproducibility scripts, README & \Who \\
+Figures and tables & \Who \\
+Report writing: Introduction, Methodology & \Who \\
+Report writing: Dataset, Results and Analysis & \Who \\
+Report writing: Related Work, Ethics, Conclusion & \Who \\
+Report integration, editing and peer review & \Who \\
+Poster design and presentation preparation & \Who \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Changes from the proposal work plan.} The research question, target, models and E1/E2 design are
+unchanged. Added after the data-quality findings: duplicate and conflicting-label cleaning, exact and
+near-duplicate overlap audits, the TTL/protocol shortcut ablation, training-only thresholds, ten-seed repeats
+with significance tests, and a normal-only anomaly baseline. Not done: a temporal or cross-dataset evaluation,
+because the partitions carry no defensible time or network metadata. \Who[Describe any change in who did what
+compared with the proposal plan.]
+
+\section{Conclusion and Future Work}\label{sec:conclusion}
+\input{conclusion.tex}
+
+\begin{thebibliography}{14}
+\bibitem{ahmad2021} M. Ahmad, Q. Riaz, M. Zeeshan, H. Tahir, S. A. Haider, and M. S. Khan, ``Intrusion detection
+in internet of things using supervised machine learning based on application and transport layer features using
+UNSW-NB15 data-set,'' \emph{EURASIP J. Wireless Commun. Netw.}, vol. 2021, Art. no. 10, 2021,
+doi: 10.1186/s13638-021-01893-8.
+\bibitem{kasongo2020} S. M. Kasongo and Y. Sun, ``Performance analysis of intrusion detection systems using a
+feature selection method on the UNSW-NB15 dataset,'' \emph{J. Big Data}, vol. 7, Art. no. 105, 2020,
+doi: 10.1186/s40537-020-00379-6.
+\bibitem{uddin2024} M. A. Uddin, S. Aryal, M. R. Bouadjenek, M. Al-Hawawreh, and M. A. Talukder, ``usfAD based
+effective unknown attack detection focused IDS framework,'' \emph{Sci. Rep.}, vol. 14, Art. no. 29103, 2024,
+doi: 10.1038/s41598-024-80021-0.
+\bibitem{sarhan2023} M. Sarhan, S. Layeghy, M. Gallagher, and M. Portmann, ``From zero-shot machine learning to
+zero-day attack detection,'' \emph{Int. J. Inf. Secur.}, vol. 22, pp. 947--959, 2023,
+doi: 10.1007/s10207-023-00676-0.
+\bibitem{mbona2022} I. Mbona and J. H. P. Eloff, ``Detecting zero-day intrusion attacks using semi-supervised
+machine learning approaches,'' \emph{IEEE Access}, vol. 10, pp. 69822--69838, 2022,
+doi: 10.1109/ACCESS.2022.3187116.
+\bibitem{ajagbe2024} S. A. Ajagbe, J. B. Awotunde, and H. Florez, ``Intrusion detection: A comparison study of
+machine learning models using unbalanced dataset,'' \emph{SN Comput. Sci.}, vol. 5, Art. no. 1028, 2024,
+doi: 10.1007/s42979-024-03369-0.
+\bibitem{moustafa2015} N. Moustafa and J. Slay, ``UNSW-NB15: A comprehensive data set for network intrusion
+detection systems (UNSW-NB15 network data set),'' in \emph{Proc. Military Commun. Inf. Syst. Conf. (MilCIS)},
+Canberra, ACT, Australia, 2015, pp. 1--6, doi: 10.1109/MilCIS.2015.7348942.
+\bibitem{unsw} UNSW Research, ``The UNSW-NB15 dataset,'' Univ. New South Wales. [Online]. Available:
+\url{https://research.unsw.edu.au/projects/unsw-nb15-dataset} (accessed Dec. 12, 2026).
+\bibitem{moualla2021} S. Moualla, K. Khorzom, and A. Jafar, ``Improving the performance of machine learning-based
+network intrusion detection systems on the UNSW-NB15 dataset,'' \emph{Comput. Intell. Neurosci.}, vol. 2021,
+Art. no. 5557577, 2021, doi: 10.1155/2021/5557577.
+\bibitem{yin2023} Y. Yin, J. Jang-Jaccard, W. Xu, A. Singh, J. Zhu, F. Sabrina, and J. Kwak, ``IGRF-RFE: A hybrid
+feature selection method for MLP-based network intrusion detection on UNSW-NB15 dataset,'' \emph{J. Big Data},
+vol. 10, Art. no. 15, 2023, doi: 10.1186/s40537-023-00694-8.
+\bibitem{pansari2024} N. Pansari, S. Srivastava, R. Ramachandra, and M. Agarwal, ``Attack classification using
+machine learning on UNSW-NB15 dataset using XGBoost feature selection \& ablation analysis,'' in \emph{Proc. IEEE
+9th Int. Conf. Converg. Technol. (I2CT)}, 2024, doi: 10.1109/I2CT61223.2024.10543523.
+\bibitem{tian2022} J.-Y. Tian, Z.-M. Wang, H. Fang, L.-M. Chen, J. Qin, J. Chen, and Z.-H. Wang, ``Few-shot
+learning-based network intrusion detection through an enhanced parallelized triplet network,'' \emph{Secur.
+Commun. Netw.}, vol. 2022, Art. no. 3317048, 2022, doi: 10.1155/2022/3317048.
+\bibitem{kaggle} dhoogla, ``UNSW-NB15,'' Kaggle. [Online]. Available:
+\url{https://www.kaggle.com/datasets/dhoogla/unswnb15} (accessed Nov. 22, 2026).
+\bibitem{repo} Y. Alansari, A. Hazeem, and S. Ahmed, ``ZeroTrace: Category-held-out evaluation of network attack
+detectors on UNSW-NB15,'' GitHub repository, 2026. [Online]. Available:
+\url{https://github.com/yousifalansari/ZeroTrace_DSAI_Zero_Day_ML_Model}
+\end{thebibliography}

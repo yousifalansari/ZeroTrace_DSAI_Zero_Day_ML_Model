@@ -1,0 +1,6 @@
+*.aux
+*.log
+*.out
+main.pdf
+_flat_for_docx.tex
+_raw.docx

@@ -394,7 +394,7 @@ def build_macros_and_tables(E, R, runs, catr, th, ab):
     sig = pd.DataFrame(R["significance"])
     for _, r in sig.iterrows():
         tag = ("E" if r.experiment == "E1" else "Fz") + SHORT[r.a] + SHORT[r.b]
-        macro(f"NumP{tag}", "$<10^{-6}$" if r.p_value < 1e-6 else f"{r.p_value:.3g}")
+        macro(f"NumP{tag}", "\\textless{}\\,$10^{-6}$" if r.p_value < 1e-6 else f"= {r.p_value:.3g}")
         if r.experiment == "E1":
             macro(f"NumDF{tag}", f"{r.d_f1:+.3f}"); macro(f"NumDFLo{tag}", f"{r.d_f1_lo:+.3f}"); macro(f"NumDFHi{tag}", f"{r.d_f1_hi:+.3f}")
             macro(f"NumDFpr{tag}", f"{r.d_fpr:+.3f}"); macro(f"NumDFprLo{tag}", f"{r.d_fpr_lo:+.3f}"); macro(f"NumDFprHi{tag}", f"{r.d_fpr_hi:+.3f}")
@@ -445,6 +445,12 @@ def build_macros_and_tables(E, R, runs, catr, th, ab):
         for rule, rt in [("default_0.5", "Def"), ("val_FPR_1pct", "Low")]:
             d = th[(th.model == m) & (th.heldout != "All") & (th.rule == rule)]
             macro(f"Num{t}ThrEtwo{rt}Recall", f3(d.test_recall.mean())); macro(f"Num{t}ThrEtwo{rt}Fpr", f3(d.test_fpr.mean()))
+    nd = pd.read_parquet(F / "neardup_records.parquet")
+    f = nd[(nd.model == "XGBoost") & (nd.heldout == "Fuzzers")]
+    TE = R["_te"]
+    rec, miss = TE.loc[f.test_row], (f.prob < .5).to_numpy()
+    macro("NumFzMissedReply", pct((rec[miss].dpkts > 0).mean(), 0)); macro("NumFzDetectedReply", pct((rec[~miss].dpkts > 0).mean(), 0))
+    macro("NumFzNormalReply", pct((TE[TE[CATEGORY] == "Normal"].dpkts > 0).mean(), 0))
     lrg = ab[(ab.model == "Logistic Regression") & (ab.variant == "no_TTL") & (ab.category == "Generic")].recall.iloc[0]
     macro("NumLRAbNoTtlGeneric", f3(lrg))
     sig = pd.DataFrame(R["significance"])
@@ -460,7 +466,9 @@ def main():
     tr, clean = clean_train(tr_raw)
     E = eda(tr_raw, tr, te, {**info, **clean})
     R, runs, catr, th, ab, nd = results(te)
+    R["_te"] = te
     build_macros_and_tables(E, R, runs, catr, th, ab)
+    del R["_te"]
     data = {"eda": E, "results": R}
     (F / "report_data.json").write_text(json.dumps(data, indent=1, default=float).replace("NaN", "null"))
     print(f"wrote {len(MACROS)} macros, tables in {TAB}/, and {F/'report_data.json'}")
