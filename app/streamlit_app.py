@@ -5,7 +5,6 @@ Run from the repository root:
 """
 from __future__ import annotations
 
-import time
 
 import altair as alt
 import numpy as np
@@ -260,11 +259,10 @@ with tab_lab:
                + f" with seed 42 and the CV-chosen hyperparameters {C.best_params(model, cat)}, then compares its "
                "test probabilities with the stored ones.")
     if st.button("Retrain and compare", key="lab_retrain"):
-        t0 = time.perf_counter()
         _, new, fit_s = trained(model, cat)
         diff = float(np.abs(new.loc[prob.index].to_numpy() - prob.to_numpy()).max())
-        st.success(f"Retrained in {fit_s:.1f} s ({time.perf_counter() - t0:.1f} s including the cache). Largest "
-                   f"difference from the stored scores over {len(prob):,} test flows: {diff:.2e}.")
+        st.success(f"Model trained from scratch in {fit_s:.1f} s. Largest difference from the stored scores over "
+                   f"{len(prob):,} test flows: {diff:.2e}.")
 
 # --------------------------------------------------------------------------------------------- scoring
 with tab_score:
