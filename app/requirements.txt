@@ -1,0 +1,14 @@
+# ZeroTrace Streamlit demo. Install from the repository root:
+#   pip install -r app/requirements.txt
+# Streamlit Community Cloud reads this file automatically when app/streamlit_app.py is the entry point.
+# Model libraries are pinned to the versions behind the reported results, so retrained models match the
+# stored test scores exactly.
+pandas==3.1.1
+numpy==2.5.5
+scikit-learn==1.9.1
+scipy==1.18.1
+xgboost==3.4.1
+pyarrow==26.0.1
+matplotlib==3.11.2     # table colour gradients
+streamlit==1.68.0
+altair==6.4.0
