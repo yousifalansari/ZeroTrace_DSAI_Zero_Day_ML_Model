@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zerotrace"
+version = "1.0.0"
+description = "Category-held-out evaluation of supervised network-attack detectors on UNSW-NB15 (DSAI 310 final project)"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Yousif Alansari" }, { name = "Ahmed Hazeem" }, { name = "Sayed Ahmed" }]
+dependencies = [
+    "pandas>=3.0",
+    "numpy>=2.0",
+    "scikit-learn>=1.6",
+    "scipy>=1.12",
+    "xgboost>=2.0",
+    "matplotlib>=3.8",
+    "pyarrow>=15",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+report = ["python-docx>=1.1"]
+notebook = ["seaborn>=0.13", "statsmodels>=0.14", "jupyter"]
+app = ["streamlit>=1.40", "altair>=5.0"]
+all = ["zerotrace[test,report,notebook,app]"]
+
+[project.urls]
+Repository = "https://github.com/yousifalansari/ZeroTrace_DSAI_Zero_Day_ML_Model"
+
+[tool.setuptools]
+packages = ["zerotrace"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

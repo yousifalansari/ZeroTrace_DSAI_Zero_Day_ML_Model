@@ -1,0 +1,4 @@
+# Extra packages for the exploratory notebook (on top of the root requirements.txt).
+seaborn>=0.13
+statsmodels>=0.14
+jupyter

@@ -28,7 +28,7 @@ def main():
     ap.add_argument("--quick", action="store_true", help="smoke test on a small stratified sample (results/quick/)")
     a = ap.parse_args()
     py = sys.executable
-    run([py, "-m", "pytest", "-q", "tests"])
+    run([py, "-m", "pytest", "-q", "tests/test_pipeline.py"])  # the seven pipeline tests named in the report
     run([py, "scripts/run_final.py", "--stage", "all"] + (["--quick"] if a.quick else []))
     if not a.quick:
         run([py, "scripts/summarize_final.py"])

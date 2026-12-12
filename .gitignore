@@ -13,7 +13,6 @@ data/raw/NUSW-NB15_GT.csv
 # Local environment and regenerated artifacts
 .venv/
 models/
-app/models/
 results/**/*_checkpoint.csv
 results/quick/
 .ipynb_checkpoints/

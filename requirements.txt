@@ -1,4 +1,9 @@
-# Minimum versions. For the exact versions behind the reported results use requirements-lock.txt.
+# Everything in the repository: experiments, tests, figures, report, notebook and the Streamlit demo.
+#   pip install -r requirements.txt
+# Minimum versions. For the exact versions behind the reported results use requirements-lock.txt;
+# each component's own list is in app/, notebooks/ and report/.
+
+# Experiments, tests and figures
 pandas>=3.0
 numpy>=2.0
 scikit-learn>=1.6
@@ -7,8 +12,9 @@ xgboost>=2.0
 matplotlib>=3.8
 pyarrow>=15
 pytest>=8
-python-docx>=1.1   # Word version of the report
-# Only needed for the exploratory notebook:
-seaborn>=0.13
-statsmodels>=0.14
-jupyter
+
+# Components
+-r report/requirements.txt
+-r notebooks/requirements.txt
+streamlit>=1.40
+altair>=5.0

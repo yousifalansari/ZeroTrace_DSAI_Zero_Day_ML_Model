@@ -1,0 +1,4 @@
+# Python packages for rebuilding the report (on top of the root requirements.txt).
+# System tools, installed separately: Tectonic (LaTeX -> PDF), pandoc (LaTeX -> Word) and, for the Word
+# contents page numbers, LibreOffice (soffice) and poppler (pdftotext).
+python-docx>=1.1
