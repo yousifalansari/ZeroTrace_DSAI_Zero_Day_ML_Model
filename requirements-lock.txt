@@ -1,9 +1,10 @@
-# Exact versions used for the final-report run (Python 3.13). Install with: pip install -r requirements-lock.txt
-pandas==3.0.5
-numpy==2.5.3
+# Exact versions used for every reported result (Python 3.12). These reproduce the PR02 seed-42
+# confusion counts exactly. Install with: pip install -r requirements-lock.txt
+pandas==3.1.1
+numpy==2.5.5
 scikit-learn==1.9.1
-xgboost==3.4.1
 scipy==1.18.1
+xgboost==3.4.1
 matplotlib==3.11.2
 pyarrow==26.0.1
-seaborn==0.13.2
+pytest==9.2.0

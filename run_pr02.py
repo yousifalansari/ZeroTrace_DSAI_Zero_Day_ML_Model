@@ -1,4 +1,4 @@
-"""Reproducible PR02 experiments for the UNSW-NB15 category-holdout study.
+"""Reproducible PR02 experiments (kept for the PR02 record; the final report uses run_final.py) for the UNSW-NB15 category-holdout study.
 
 Writes new artifacts under results/pr02 and figures/pr02; existing artifacts are
 left untouched. Run with: python run_pr02.py --data-dir data
@@ -6,12 +6,9 @@ left untouched. Run with: python run_pr02.py --data-dir data
 from __future__ import annotations
 
 import argparse
-import hashlib
 from importlib.metadata import version
 import json
-import os
 import platform
-import time
 import warnings
 from pathlib import Path
 
@@ -20,152 +17,16 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from sklearn.base import BaseEstimator, TransformerMixin
-from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (accuracy_score, average_precision_score, confusion_matrix,
-    f1_score, precision_score, recall_score, roc_auc_score)
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from scipy.stats import norm
 import sklearn
 
 SEED = 42
-CATEG = ["proto", "service", "state"]
-TARGET, CATEGORY, ID = "label", "attack_cat", "id"
-EXPECTED = {
-    "Normal": (56000, 37000), "Generic": (40000, 18871), "Exploits": (33393, 11132),
-    "Fuzzers": (18184, 6062), "DoS": (12264, 4089), "Reconnaissance": (10491, 3496),
-    "Analysis": (2000, 677), "Backdoor": (1746, 583), "Shellcode": (1133, 378), "Worms": (130, 44),
-}
-
-class FlowFeatures(BaseEstimator, TransformerMixin):
-    """Feature creation plus fold-local feature selection/transform choices."""
-    def __init__(self, categorical=CATEG, corr_threshold=0.95, min_frequency=100):
-        self.categorical = categorical
-        self.corr_threshold = corr_threshold
-        self.min_frequency = min_frequency
-
-    def _engineer(self, X):
-        x = X.drop(columns=[c for c in [ID, CATEGORY, TARGET] if c in X.columns]).copy()
-        x["byte_ratio"] = np.log1p(x.sbytes) - np.log1p(x.dbytes)
-        x["pkt_ratio"] = np.log1p(x.spkts) - np.log1p(x.dpkts)
-        x["bytes_per_pkt"] = (x.sbytes + x.dbytes) / (x.spkts + x.dpkts).clip(lower=1)
-        x["no_response"] = (x.dpkts == 0).astype("int8")
-        return x
-
-    def fit(self, X, y=None):
-        x = self._engineer(X)
-        numeric = [c for c in x.columns if c not in self.categorical]
-        numeric = [c for c in numeric if c != "is_ftp_login"]
-        # Greedy correlation pruning is learned only from the current training fold.
-        corr = x[numeric].corr().abs().fillna(0)
-        keep = []
-        for col in numeric:
-            if all(corr.loc[col, prior] <= self.corr_threshold for prior in keep):
-                keep.append(col)
-        self.numeric_ = keep
-        self.log_ = [c for c in keep if x[c].min() >= 0 and x[c].skew() > 1]
-        self.linear_ = [c for c in keep if c not in self.log_]
-        self.cat_ = list(self.categorical)
-        self.num_pipe_ = ColumnTransformer([
-            ("log", Pipeline([("log1p", Log1p()), ("scale", StandardScaler())]), self.log_),
-            ("linear", StandardScaler(), self.linear_),
-            ("cat", OneHotEncoder(min_frequency=self.min_frequency,
-                handle_unknown="infrequent_if_exist", sparse_output=False), self.cat_),
-        ], verbose_feature_names_out=True)
-        self.num_pipe_.fit(x, y)
-        return self
-
-    def transform(self, X):
-        return self.num_pipe_.transform(self._engineer(X))
-
-    def get_feature_names_out(self, input_features=None):
-        return self.num_pipe_.get_feature_names_out()
-
-class Log1p(BaseEstimator, TransformerMixin):
-    def fit(self, X, y=None): return self
-    def transform(self, X): return np.log1p(np.clip(np.asarray(X, dtype=float), 0, None))
-
-def digest(path):
-    h=hashlib.sha256()
-    with open(path,"rb") as f:
-        for block in iter(lambda:f.read(1<<20),b""): h.update(block)
-    return h.hexdigest()
-
-def load_data(data_dir):
-    train_p, test_p = data_dir/"train.csv", data_dir/"test.csv"
-    if not train_p.exists() or not test_p.exists():
-        raise FileNotFoundError(f"Expected {train_p} and {test_p}. See README.md.")
-    train=pd.read_csv(train_p); test=pd.read_csv(test_p)
-    assert train.shape==(175341,45) and test.shape==(82332,45), (train.shape,test.shape)
-    for c in (TARGET,CATEGORY): assert c in train and c in test
-    for d in (train,test):
-        assert ((d[CATEGORY]=="Normal")== (d[TARGET]==0)).all(), "Label/category mismatch"
-    for c,(ntr,nte) in EXPECTED.items():
-        assert (train[CATEGORY]==c).sum()==ntr and (test[CATEGORY]==c).sum()==nte, c
-    return train,test,{"train_sha256":digest(train_p),"test_sha256":digest(test_p),
-                      "train_shape":list(train.shape),"test_shape":list(test.shape)}
-
-def clean_train(d):
-    # IDs are record identifiers, not flow features; ignore them for duplicates.
-    feature_cols=[c for c in d.columns if c not in [ID,CATEGORY,TARGET]]
-    de=d.drop_duplicates(feature_cols+[CATEGORY,TARGET]).copy()
-    conflict=de.groupby(feature_cols,dropna=False)[TARGET].transform("nunique")>1
-    conflict_rows=int(conflict.sum())
-    de=de.loc[~conflict].reset_index(drop=True)
-    return de, {"input_rows":len(d),"after_exact_duplicate_removal":len(d.drop_duplicates(feature_cols+[CATEGORY,TARGET])),
-                "conflicting_label_rows_removed":conflict_rows,"final_rows":len(de)}
-
-def build_model(name, seed):
-    if name=="Logistic Regression":
-        clf=LogisticRegression(class_weight="balanced",max_iter=3000,random_state=seed)
-        grid={"clf__C":[0.1,1,10]}
-    elif name=="Random Forest":
-        clf=RandomForestClassifier(n_estimators=100,class_weight="balanced_subsample",n_jobs=-1,random_state=seed)
-        grid={"clf__max_depth":[None,18]}
-    else:
-        try: from xgboost import XGBClassifier
-        except ImportError as e: raise RuntimeError("XGBoost is required by requirements.txt") from e
-        clf=XGBClassifier(n_estimators=150,max_depth=6,learning_rate=.08,subsample=.9,
-            colsample_bytree=.9,reg_lambda=1,objective="binary:logistic",eval_metric="logloss",
-            n_jobs=-1,random_state=seed,tree_method="hist")
-        grid={"clf__max_depth":[4,6]}
-    pipe=Pipeline([("prep",FlowFeatures()),("clf",clf)])
-    return pipe,grid
-
-def get_metrics(y,prob):
-    pred=(np.asarray(prob)>=.5).astype(int)
-    tn,fp,fn,tp=confusion_matrix(y,pred,labels=[0,1]).ravel()
-    return {"n":int(len(y)),"accuracy":accuracy_score(y,pred),"precision":precision_score(y,pred,zero_division=0),
-      "recall":recall_score(y,pred,zero_division=0),"f1":f1_score(y,pred,zero_division=0),"fpr":fp/(fp+tn),
-      "roc_auc":roc_auc_score(y,prob),"average_precision":average_precision_score(y,prob),
-      "tn":int(tn),"fp":int(fp),"fn":int(fn),"tp":int(tp)}
-
-def wilson(k,n):
-    if n==0:return (np.nan,np.nan)
-    z=norm.ppf(.975); p=k/n; den=1+z*z/n
-    center=(p+z*z/(2*n))/den; half=z*np.sqrt(p*(1-p)/n+z*z/(4*n*n))/den
-    return center-half,center+half
-
-def fit_eval(name,train,test,seed):
-    pipe,grid=build_model(name,seed)
-    if name=="XGBoost":
-        positives=int((train[TARGET]==1).sum()); negatives=int((train[TARGET]==0).sum())
-        pipe.set_params(clf__scale_pos_weight=negatives/max(positives,1))
-    # Fold-local pipeline includes feature engineering, feature selection, encoding, and scaling.
-    cv=StratifiedKFold(3,shuffle=True,random_state=seed)
-    search=GridSearchCV(pipe,grid,scoring="f1",cv=cv,n_jobs=1,refit=True,error_score="raise")
-    t=time.perf_counter(); search.fit(train,train[TARGET]); tune_fit_s=time.perf_counter()-t
-    best=search.best_estimator_
-    t=time.perf_counter(); prob=best.predict_proba(test)[:,1]; predict_s=time.perf_counter()-t
-    m=get_metrics(test[TARGET],prob)
-    m.update({"model":name,"best_params":json.dumps(search.best_params_,sort_keys=True),
-              "cv_best_f1":search.best_score_,"fit_and_cv_seconds":tune_fit_s,"prediction_seconds":predict_s,
-              "threshold":0.5})
-    return best,prob,m
+# Shared implementation (identical logic to the original PR02 runner; moved into a package so the
+# final-report scripts and the demo use exactly the same features and models).
+from zerotrace.config import CATEG, CATEGORY, EXPECTED, ID, TARGET
+from zerotrace.data import clean_train, load_data
+from zerotrace.features import FlowFeatures, Log1p  # noqa: F401  (re-exported for older imports)
+from zerotrace.metrics import get_metrics, wilson
+from zerotrace.models import build_model, fit_eval  # noqa: F401
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("--data-dir",type=Path,default=Path("data")); ap.add_argument("--seed",type=int,default=SEED)
