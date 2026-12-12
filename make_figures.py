@@ -273,7 +273,7 @@ def fig_e2_recall():
         mu, lo, hi = d.mean().loc[CATEGORIES], d.min().loc[CATEGORIES], d.max().loc[CATEGORIES]
         xs = x + (j - 1) * w
         ax.bar(xs, mu, w * .9, color=COL[m], label=f"{SHORT[m]} held-out recall (E2)")
-        ax.errorbar(xs, mu, yerr=[mu - lo, hi - mu], fmt="none", ecolor=INK, elinewidth=.7, capsize=1.6)
+        ax.errorbar(xs, mu, yerr=[(mu - lo).clip(lower=0), (hi - mu).clip(lower=0)], fmt="none", ecolor=INK, elinewidth=.7, capsize=1.6)
         e1 = catr[(catr.model == m) & (catr.category.isin(CATEGORIES))].groupby("category").recall.mean().loc[CATEGORIES]
         ax.scatter(xs, e1, marker="_", s=60, color=INK, lw=1.2, zorder=4, label="Same category seen in training (E1)" if j == 0 else None)
     ax.set_xticks(x, [CAT_LABEL[c] for c in CATEGORIES]); ax.set_ylim(0, 1.05); ygrid_only(ax)
@@ -439,10 +439,13 @@ def fig_importance():
         ax.barh(y - h / 2, b.loc[top].importance_mean, h * .92, color=NEUTRAL, label="Fuzzers-held-out model")
         ax.set_yticks(y, top, fontsize=6.3); ax.set_title(m, fontsize=8); ax.grid(axis="y", visible=False)
         ax.set_xlabel("Drop in validation AP", fontsize=6.8)
-    axes[2].legend(*axes[2].get_legend_handles_labels(), fontsize=6, loc="lower right", bbox_to_anchor=(1.0, 1.07), ncol=2)
+    from matplotlib.patches import Patch
+    fig.legend(handles=[Patch(color=INK2, label="E1 model (bars in each model's colour)"),
+                        Patch(color=NEUTRAL, label="Fuzzers-held-out model")],
+               fontsize=6.3, loc="upper right", bbox_to_anchor=(1.0, .965), ncol=2)
     fig.suptitle("Permutation importance on a training-only validation split (association, not causation)",
                  fontsize=8, x=.01, ha="left")
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, .93))
     save(fig, "fig18_permutation_importance")
 
 
@@ -452,22 +455,22 @@ def fig_fuzzers():
     rec = te.loc[f.test_row]; miss = (f.prob < .5).to_numpy()
     groups = [("Fuzzers missed", rec[miss], "#f47230"), ("Fuzzers detected", rec[~miss], "#00b894"),
               ("Normal (test)", te[te[CATEGORY] == "Normal"], "#257de0")]
-    fig, axes = plt.subplots(1, 3, figsize=(W2, 2.1))
-    a = axes[0]
-    shares = [(g.sttl == 254).mean() for _, g, _ in groups]
-    a.bar(range(3), shares, .6, color=[c for *_, c in groups])
-    for i, s in enumerate(shares):
-        a.text(i, s + .02, f"{100 * s:.0f}%", ha="center", fontsize=6.5)
-    a.set_xticks(range(3), ["Missed", "Detected", "Normal"]); a.set_ylim(0, 1.1); ygrid_only(a)
-    a.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1)); a.set_title("Flows with sttl = 254", loc="left", fontsize=7.5)
-    for ax, feat, title in [(axes[1], "sbytes", "Source bytes (ECDF)"), (axes[2], "dur", "Duration, s (ECDF)")]:
+    fig, axes = plt.subplots(1, 4, figsize=(W2, 2.0))
+    for ax, title, fn in [(axes[0], "sttl = 254", lambda g: (g.sttl == 254).mean()),
+                          (axes[1], "Server replied (dpkts > 0)", lambda g: (g.dpkts > 0).mean())]:
+        shares = [fn(g) for _, g, _ in groups]
+        ax.bar(range(3), shares, .62, color=[c for *_, c in groups])
+        for i, v in enumerate(shares):
+            ax.text(i, v + .02, f"{100 * v:.0f}%", ha="center", fontsize=6.3)
+        ax.set_xticks(range(3), ["Missed", "Detected", "Normal"], fontsize=6.3); ax.set_ylim(0, 1.12); ygrid_only(ax)
+        ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1)); ax.set_title(title, loc="left", fontsize=7.3)
+    for ax, feat, title, lt in [(axes[2], "rate", "Packets/s (ECDF)", 1), (axes[3], "dur", "Duration, s (ECDF)", .01)]:
         for lab, g, c in groups:
             v = np.sort(g[feat].to_numpy()); ax.plot(v, np.arange(1, len(v) + 1) / len(v), color=c, lw=1.3, label=lab)
-        ax.set_xscale("symlog", linthresh=1 if feat == "dur" else 10); ax.set_title(title, loc="left", fontsize=7.5)
-        ax.set_ylim(0, 1)
-    axes[2].legend(fontsize=6, loc="lower right")
-    fig.suptitle("XGBoost with Fuzzers held out: missed vs detected Fuzzers flows vs normal traffic", fontsize=8, x=.01, ha="left")
-    fig.tight_layout()
+        ax.set_xscale("symlog", linthresh=lt); ax.set_title(title, loc="left", fontsize=7.3); ax.set_ylim(0, 1)
+    fig.legend(*axes[3].get_legend_handles_labels(), fontsize=6.3, ncol=3, loc="upper right", bbox_to_anchor=(1.0, 1.03))
+    fig.suptitle("XGBoost, Fuzzers held out: missed vs detected Fuzzers vs normal", fontsize=8, x=.01, ha="left")
+    fig.tight_layout(rect=(0, 0, 1, .95))
     save(fig, "fig19_fuzzers_errors")
 
 

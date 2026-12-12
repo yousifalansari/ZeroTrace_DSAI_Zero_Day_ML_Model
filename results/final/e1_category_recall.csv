@@ -1,0 +1,301 @@
+seed,model,category,n,flagged
+42,Logistic Regression,Normal,37000,12412
+42,Logistic Regression,Generic,18871,18859
+42,Logistic Regression,Exploits,11132,10890
+42,Logistic Regression,Fuzzers,6062,5547
+42,Logistic Regression,DoS,4089,4030
+42,Logistic Regression,Reconnaissance,3496,3483
+42,Logistic Regression,Analysis,677,628
+42,Logistic Regression,Backdoor,583,579
+42,Logistic Regression,Shellcode,378,373
+42,Logistic Regression,Worms,44,44
+42,Random Forest,Normal,37000,10033
+42,Random Forest,Generic,18871,18871
+42,Random Forest,Exploits,11132,11088
+42,Random Forest,Fuzzers,6062,5475
+42,Random Forest,DoS,4089,4084
+42,Random Forest,Reconnaissance,3496,3494
+42,Random Forest,Analysis,677,675
+42,Random Forest,Backdoor,583,583
+42,Random Forest,Shellcode,378,376
+42,Random Forest,Worms,44,44
+42,XGBoost,Normal,37000,9199
+42,XGBoost,Generic,18871,18870
+42,XGBoost,Exploits,11132,11075
+42,XGBoost,Fuzzers,6062,5506
+42,XGBoost,DoS,4089,4087
+42,XGBoost,Reconnaissance,3496,3493
+42,XGBoost,Analysis,677,660
+42,XGBoost,Backdoor,583,583
+42,XGBoost,Shellcode,378,375
+42,XGBoost,Worms,44,44
+7,Logistic Regression,Normal,37000,12412
+7,Logistic Regression,Generic,18871,18859
+7,Logistic Regression,Exploits,11132,10890
+7,Logistic Regression,Fuzzers,6062,5547
+7,Logistic Regression,DoS,4089,4030
+7,Logistic Regression,Reconnaissance,3496,3483
+7,Logistic Regression,Analysis,677,628
+7,Logistic Regression,Backdoor,583,579
+7,Logistic Regression,Shellcode,378,373
+7,Logistic Regression,Worms,44,44
+7,Random Forest,Normal,37000,10094
+7,Random Forest,Generic,18871,18870
+7,Random Forest,Exploits,11132,11088
+7,Random Forest,Fuzzers,6062,5482
+7,Random Forest,DoS,4089,4082
+7,Random Forest,Reconnaissance,3496,3494
+7,Random Forest,Analysis,677,676
+7,Random Forest,Backdoor,583,583
+7,Random Forest,Shellcode,378,376
+7,Random Forest,Worms,44,44
+7,XGBoost,Normal,37000,9212
+7,XGBoost,Generic,18871,18870
+7,XGBoost,Exploits,11132,11079
+7,XGBoost,Fuzzers,6062,5520
+7,XGBoost,DoS,4089,4087
+7,XGBoost,Reconnaissance,3496,3493
+7,XGBoost,Analysis,677,667
+7,XGBoost,Backdoor,583,583
+7,XGBoost,Shellcode,378,376
+7,XGBoost,Worms,44,44
+21,Logistic Regression,Normal,37000,12412
+21,Logistic Regression,Generic,18871,18859
+21,Logistic Regression,Exploits,11132,10890
+21,Logistic Regression,Fuzzers,6062,5547
+21,Logistic Regression,DoS,4089,4030
+21,Logistic Regression,Reconnaissance,3496,3483
+21,Logistic Regression,Analysis,677,628
+21,Logistic Regression,Backdoor,583,579
+21,Logistic Regression,Shellcode,378,373
+21,Logistic Regression,Worms,44,44
+21,Random Forest,Normal,37000,10064
+21,Random Forest,Generic,18871,18868
+21,Random Forest,Exploits,11132,11087
+21,Random Forest,Fuzzers,6062,5479
+21,Random Forest,DoS,4089,4080
+21,Random Forest,Reconnaissance,3496,3495
+21,Random Forest,Analysis,677,677
+21,Random Forest,Backdoor,583,583
+21,Random Forest,Shellcode,378,376
+21,Random Forest,Worms,44,44
+21,XGBoost,Normal,37000,9265
+21,XGBoost,Generic,18871,18868
+21,XGBoost,Exploits,11132,11071
+21,XGBoost,Fuzzers,6062,5499
+21,XGBoost,DoS,4089,4080
+21,XGBoost,Reconnaissance,3496,3493
+21,XGBoost,Analysis,677,674
+21,XGBoost,Backdoor,583,583
+21,XGBoost,Shellcode,378,375
+21,XGBoost,Worms,44,44
+1,Logistic Regression,Normal,37000,12412
+1,Logistic Regression,Generic,18871,18859
+1,Logistic Regression,Exploits,11132,10890
+1,Logistic Regression,Fuzzers,6062,5547
+1,Logistic Regression,DoS,4089,4030
+1,Logistic Regression,Reconnaissance,3496,3483
+1,Logistic Regression,Analysis,677,628
+1,Logistic Regression,Backdoor,583,579
+1,Logistic Regression,Shellcode,378,373
+1,Logistic Regression,Worms,44,44
+1,Random Forest,Normal,37000,10011
+1,Random Forest,Generic,18871,18871
+1,Random Forest,Exploits,11132,11080
+1,Random Forest,Fuzzers,6062,5487
+1,Random Forest,DoS,4089,4084
+1,Random Forest,Reconnaissance,3496,3494
+1,Random Forest,Analysis,677,676
+1,Random Forest,Backdoor,583,583
+1,Random Forest,Shellcode,378,376
+1,Random Forest,Worms,44,44
+1,XGBoost,Normal,37000,9233
+1,XGBoost,Generic,18871,18870
+1,XGBoost,Exploits,11132,11076
+1,XGBoost,Fuzzers,6062,5530
+1,XGBoost,DoS,4089,4088
+1,XGBoost,Reconnaissance,3496,3494
+1,XGBoost,Analysis,677,670
+1,XGBoost,Backdoor,583,583
+1,XGBoost,Shellcode,378,376
+1,XGBoost,Worms,44,44
+2,Logistic Regression,Normal,37000,12412
+2,Logistic Regression,Generic,18871,18859
+2,Logistic Regression,Exploits,11132,10890
+2,Logistic Regression,Fuzzers,6062,5547
+2,Logistic Regression,DoS,4089,4030
+2,Logistic Regression,Reconnaissance,3496,3483
+2,Logistic Regression,Analysis,677,628
+2,Logistic Regression,Backdoor,583,579
+2,Logistic Regression,Shellcode,378,373
+2,Logistic Regression,Worms,44,44
+2,Random Forest,Normal,37000,9944
+2,Random Forest,Generic,18871,18870
+2,Random Forest,Exploits,11132,11090
+2,Random Forest,Fuzzers,6062,5482
+2,Random Forest,DoS,4089,4088
+2,Random Forest,Reconnaissance,3496,3495
+2,Random Forest,Analysis,677,675
+2,Random Forest,Backdoor,583,583
+2,Random Forest,Shellcode,378,375
+2,Random Forest,Worms,44,44
+2,XGBoost,Normal,37000,9158
+2,XGBoost,Generic,18871,18868
+2,XGBoost,Exploits,11132,11073
+2,XGBoost,Fuzzers,6062,5531
+2,XGBoost,DoS,4089,4082
+2,XGBoost,Reconnaissance,3496,3493
+2,XGBoost,Analysis,677,673
+2,XGBoost,Backdoor,583,583
+2,XGBoost,Shellcode,378,375
+2,XGBoost,Worms,44,44
+3,Logistic Regression,Normal,37000,12412
+3,Logistic Regression,Generic,18871,18859
+3,Logistic Regression,Exploits,11132,10890
+3,Logistic Regression,Fuzzers,6062,5547
+3,Logistic Regression,DoS,4089,4030
+3,Logistic Regression,Reconnaissance,3496,3483
+3,Logistic Regression,Analysis,677,628
+3,Logistic Regression,Backdoor,583,579
+3,Logistic Regression,Shellcode,378,373
+3,Logistic Regression,Worms,44,44
+3,Random Forest,Normal,37000,10050
+3,Random Forest,Generic,18871,18870
+3,Random Forest,Exploits,11132,11090
+3,Random Forest,Fuzzers,6062,5532
+3,Random Forest,DoS,4089,4082
+3,Random Forest,Reconnaissance,3496,3493
+3,Random Forest,Analysis,677,674
+3,Random Forest,Backdoor,583,583
+3,Random Forest,Shellcode,378,376
+3,Random Forest,Worms,44,44
+3,XGBoost,Normal,37000,9282
+3,XGBoost,Generic,18871,18870
+3,XGBoost,Exploits,11132,11073
+3,XGBoost,Fuzzers,6062,5542
+3,XGBoost,DoS,4089,4087
+3,XGBoost,Reconnaissance,3496,3493
+3,XGBoost,Analysis,677,667
+3,XGBoost,Backdoor,583,583
+3,XGBoost,Shellcode,378,375
+3,XGBoost,Worms,44,44
+4,Logistic Regression,Normal,37000,12412
+4,Logistic Regression,Generic,18871,18859
+4,Logistic Regression,Exploits,11132,10890
+4,Logistic Regression,Fuzzers,6062,5547
+4,Logistic Regression,DoS,4089,4030
+4,Logistic Regression,Reconnaissance,3496,3483
+4,Logistic Regression,Analysis,677,628
+4,Logistic Regression,Backdoor,583,579
+4,Logistic Regression,Shellcode,378,373
+4,Logistic Regression,Worms,44,44
+4,Random Forest,Normal,37000,10025
+4,Random Forest,Generic,18871,18869
+4,Random Forest,Exploits,11132,11089
+4,Random Forest,Fuzzers,6062,5509
+4,Random Forest,DoS,4089,4079
+4,Random Forest,Reconnaissance,3496,3495
+4,Random Forest,Analysis,677,676
+4,Random Forest,Backdoor,583,583
+4,Random Forest,Shellcode,378,376
+4,Random Forest,Worms,44,44
+4,XGBoost,Normal,37000,9125
+4,XGBoost,Generic,18871,18870
+4,XGBoost,Exploits,11132,11075
+4,XGBoost,Fuzzers,6062,5553
+4,XGBoost,DoS,4089,4084
+4,XGBoost,Reconnaissance,3496,3493
+4,XGBoost,Analysis,677,661
+4,XGBoost,Backdoor,583,583
+4,XGBoost,Shellcode,378,375
+4,XGBoost,Worms,44,44
+5,Logistic Regression,Normal,37000,12412
+5,Logistic Regression,Generic,18871,18859
+5,Logistic Regression,Exploits,11132,10890
+5,Logistic Regression,Fuzzers,6062,5547
+5,Logistic Regression,DoS,4089,4030
+5,Logistic Regression,Reconnaissance,3496,3483
+5,Logistic Regression,Analysis,677,628
+5,Logistic Regression,Backdoor,583,579
+5,Logistic Regression,Shellcode,378,373
+5,Logistic Regression,Worms,44,44
+5,Random Forest,Normal,37000,10000
+5,Random Forest,Generic,18871,18871
+5,Random Forest,Exploits,11132,11090
+5,Random Forest,Fuzzers,6062,5458
+5,Random Forest,DoS,4089,4086
+5,Random Forest,Reconnaissance,3496,3494
+5,Random Forest,Analysis,677,672
+5,Random Forest,Backdoor,583,583
+5,Random Forest,Shellcode,378,376
+5,Random Forest,Worms,44,44
+5,XGBoost,Normal,37000,9222
+5,XGBoost,Generic,18871,18870
+5,XGBoost,Exploits,11132,11074
+5,XGBoost,Fuzzers,6062,5497
+5,XGBoost,DoS,4089,4087
+5,XGBoost,Reconnaissance,3496,3493
+5,XGBoost,Analysis,677,671
+5,XGBoost,Backdoor,583,583
+5,XGBoost,Shellcode,378,376
+5,XGBoost,Worms,44,44
+6,Logistic Regression,Normal,37000,12412
+6,Logistic Regression,Generic,18871,18859
+6,Logistic Regression,Exploits,11132,10890
+6,Logistic Regression,Fuzzers,6062,5547
+6,Logistic Regression,DoS,4089,4030
+6,Logistic Regression,Reconnaissance,3496,3483
+6,Logistic Regression,Analysis,677,628
+6,Logistic Regression,Backdoor,583,579
+6,Logistic Regression,Shellcode,378,373
+6,Logistic Regression,Worms,44,44
+6,Random Forest,Normal,37000,10076
+6,Random Forest,Generic,18871,18871
+6,Random Forest,Exploits,11132,11090
+6,Random Forest,Fuzzers,6062,5522
+6,Random Forest,DoS,4089,4085
+6,Random Forest,Reconnaissance,3496,3494
+6,Random Forest,Analysis,677,676
+6,Random Forest,Backdoor,583,583
+6,Random Forest,Shellcode,378,375
+6,Random Forest,Worms,44,44
+6,XGBoost,Normal,37000,9198
+6,XGBoost,Generic,18871,18870
+6,XGBoost,Exploits,11132,11078
+6,XGBoost,Fuzzers,6062,5509
+6,XGBoost,DoS,4089,4087
+6,XGBoost,Reconnaissance,3496,3493
+6,XGBoost,Analysis,677,668
+6,XGBoost,Backdoor,583,583
+6,XGBoost,Shellcode,378,376
+6,XGBoost,Worms,44,44
+8,Logistic Regression,Normal,37000,12412
+8,Logistic Regression,Generic,18871,18859
+8,Logistic Regression,Exploits,11132,10890
+8,Logistic Regression,Fuzzers,6062,5547
+8,Logistic Regression,DoS,4089,4030
+8,Logistic Regression,Reconnaissance,3496,3483
+8,Logistic Regression,Analysis,677,628
+8,Logistic Regression,Backdoor,583,579
+8,Logistic Regression,Shellcode,378,373
+8,Logistic Regression,Worms,44,44
+8,Random Forest,Normal,37000,10100
+8,Random Forest,Generic,18871,18871
+8,Random Forest,Exploits,11132,11087
+8,Random Forest,Fuzzers,6062,5507
+8,Random Forest,DoS,4089,4085
+8,Random Forest,Reconnaissance,3496,3494
+8,Random Forest,Analysis,677,676
+8,Random Forest,Backdoor,583,583
+8,Random Forest,Shellcode,378,376
+8,Random Forest,Worms,44,44
+8,XGBoost,Normal,37000,9329
+8,XGBoost,Generic,18871,18870
+8,XGBoost,Exploits,11132,11077
+8,XGBoost,Fuzzers,6062,5515
+8,XGBoost,DoS,4089,4088
+8,XGBoost,Reconnaissance,3496,3494
+8,XGBoost,Analysis,677,674
+8,XGBoost,Backdoor,583,583
+8,XGBoost,Shellcode,378,375
+8,XGBoost,Worms,44,44
