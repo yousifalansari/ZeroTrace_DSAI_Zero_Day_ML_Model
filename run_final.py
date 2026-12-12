@@ -32,7 +32,6 @@ import json
 import platform
 import time
 import warnings
-from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
@@ -43,8 +42,8 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.neighbors import NearestNeighbors
 
-from zerotrace import (CATEGORIES, CATEGORY, ID, MODELS, SEEDS, TARGET, FlowFeatures, clean_train,
-                       feature_columns, fit_eval, fit_fixed, get_metrics, heldout_split, load_data,
+from zerotrace import (CATEGORIES, CATEGORY, MODELS, SEEDS, TARGET, FlowFeatures, clean_train,
+                       feature_columns, fit_eval, fit_fixed, heldout_split, load_data,
                        mcnemar, row_hashes)
 from zerotrace.config import PRIMARY_SEED, TTL_FEATURES
 from zerotrace.features import ENGINEERED
