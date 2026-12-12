@@ -3,32 +3,30 @@
 \subsection{Data Source, Permission and Privacy}
 UNSW-NB15 is published by UNSW Canberra for research use with a request to cite the authors, which this report does
 \cite{moustafa2015,unsw}. The traffic was generated in a cyber-range testbed, and the partition files contain flow
-statistics only, with no payloads, IP addresses or personal data, so no individual's consent is involved. Applying
-the same method to a real organisation's traffic would need a lawful basis, data minimisation and access control,
-because flow logs show who communicates with whom and when, even without payloads.
+statistics only, with no payloads, IP addresses or personal data, so no individual's consent is involved. Real
+organisational traffic would need a lawful basis, data minimisation and access control, because flow logs show who
+communicates with whom and when.
 
 \subsection{Bias Across Classes and Traffic Types}
-Performance is uneven across classes. Rare families (44 Worms test flows) have wide intervals, and Fuzzers-like
-traffic is systematically missed. The TTL shift (Fig.~\ref{fig:sttl}) also creates bias against legitimate
+Rare families (44 Worms test flows) have wide intervals, and
+Fuzzers-like traffic is systematically missed. The TTL shift (Fig.~\ref{fig:sttl}) also creates bias against legitimate
 traffic: normal flows whose TTL resembles the attack range draw most of the false alarms, so on a real network
 particular hosts, operating systems or device types could be flagged again and again while others never are.
 
 \subsection{Consequences of Incorrect Predictions and Limits on Use}
 A false negative lets an intrusion continue unnoticed. A false positive costs analyst time, and an E1 FPR of
-\NumXGBEFpr{}--\NumLREFpr{} at the default threshold would bury real alerts (alert fatigue). Neither error should trigger automatic blocking of a user or host. These results
-must not be presented as zero-day protection, and a model like these should support analyst decisions rather than
-replace them. The error analysis shows which traffic evades the models; it is reported only as aggregate flow
-statistics, as the research literature does.
+\NumXGBEFpr{}--\NumLREFpr{} at the default threshold would bury real alerts. Neither error should trigger automatic
+blocking of a user or host. These results must not be presented as zero-day protection, and such a model should
+support analyst decisions rather than replace them. Evasive traffic is described only through aggregate flow
+statistics.
 
 \subsection{Steps Taken to Reduce the Risks}
-The test partition was never used for training, tuning or threshold choice, and thresholds were chosen on
-training-only validation data. Duplicate, overlap and shortcut audits are reported so that inflated results are
-visible. Uncertainty is reported as Wilson intervals and seed spread, results are given per category so that weak
-families are not hidden, the scope limits are stated, and all code is public.
+The test partition was never used for training, tuning or threshold choice. Duplicate, overlap and shortcut
+audits are reported so that inflated results are visible, uncertainty is given as Wilson intervals and seed spread,
+results are broken down by category so that weak families are not hidden, and all code is public.
 
 \section{Team Contributions}\label{sec:team}
-Table~\ref{tab:team} states the work completed by each member. The workload was intentionally unequal, with Yousif Alansari leading the
-project and its technical core.
+Table~\ref{tab:team} states the work completed by each member.
 
 \begin{table}[t]
 \caption[Team members and completed work]{Team members and their completed work}\label{tab:team}
@@ -48,22 +46,20 @@ proofreading \\
 \end{tabular}
 \end{table}
 
-The evidence for this split is the task log in Appendix~\ref{app:task}, which lists every task with its dates,
-owner, reviewer and output; the commit history of the shared GitHub repository \cite{repo}; the log of the ten
-team meetings (Appendix~\ref{app:log}); and the section ownership and peer review in the two progress reports. All
-experiments were run through one integrated workflow: a shared package for data checks, pipeline and models, one
-runner applying the same protocol to every run, and scripts that generate every reported number and figure. Each report section was reviewed by a member other than its author, and the
-integrated report was proofread before submission.
+The evidence is the task log in Appendix~\ref{app:task} (each task from the proposal to submission, with dates,
+owner, reviewer and output), the commit history of the shared repository \cite{repo}, the log of ten team meetings
+(Appendix~\ref{app:log}) and the section ownership recorded in the proposal and Progress Report~1. Each report
+section was reviewed by a member other than its author.
 
-The research question, target, models and E1/E2 design are unchanged from the proposal. In scope, the
-data-quality findings led to the addition of duplicate and conflicting-label cleaning, the overlap audits, the
-TTL and protocol ablation, training-only thresholds, ten-seed repeats with significance tests and the anomaly
-baseline; a temporal or cross-dataset test was dropped because the partitions carry no usable time or network
-metadata. In roles, the proposal assigned model implementation to Ahmed Hazeem and the results analysis, final
-report and presentation to Sayed Ahmed. Model implementation moved to Yousif Alansari, who already owned the data
-pipeline, so that one codebase covered preprocessing, models and evaluation; he also led the analysis, report
-integration and poster. Sayed Ahmed kept the literature review and references and took the anomaly baseline and
-significance tests, and Ahmed Hazeem took the problem framing, methodology text, meeting log and proofreading.
+The research question, target, models and E1/E2 design are unchanged from the proposal. Objective~2 of the
+proposal called E1 a random split while its experiment plan named the official partitions; the official partitions
+were used. Random Forest impurity importance was dropped in favour of permutation importance, which applies to all
+three models. The data-quality findings added duplicate and conflicting-label cleaning, the overlap audits, the TTL
+and protocol ablation, training-only thresholds, ten-seed repeats, significance tests, the anomaly baseline and the
+matched-rate diagnostic. A temporal test was dropped: the partitions carry no usable time metadata. The proposal assigned model implementation to Ahmed Hazeem and the results analysis, final report and
+presentation to Sayed Ahmed. Implementation moved to Yousif Alansari so that one codebase covered preprocessing,
+models and evaluation, and he also led the analysis and report integration; Sayed Ahmed took the anomaly baseline
+and significance tests, and Ahmed Hazeem the framing, methodology text and meeting log.
 
 \section{Conclusion and Future Work}\label{sec:conclusion}
 \input{conclusion.tex}

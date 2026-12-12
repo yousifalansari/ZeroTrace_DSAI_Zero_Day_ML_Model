@@ -11,8 +11,8 @@ and threshold-based measure. The differences are small but significant. Against 
 \NumMcnXgbRfOnly{} records correctly that RF gets wrong, versus \NumMcnRfXgbOnly{} the other way (McNemar
 $p$\,\NumPEXGBRF{}); its F1 is higher by \NumDFEXGBRF{} (95\% bootstrap CI \NumDFLoEXGBRF{} to \NumDFHiEXGBRF{})
 and its FPR changes by \NumDFprEXGBRF{} (\NumDFprLoEXGBRF{} to \NumDFprHiEXGBRF{}); against LR, its FPR changes by
-\NumDFprEXGBLR{}. On the conventional test, the choice of model mostly changes the false-alarm burden, while
-recall stays close to 1 for all three.
+\NumDFprEXGBLR{}. On the conventional test, the model choice mostly changes the
+false-alarm burden.
 
 \begin{table}[t]
 \caption[E1 results on the full official test set]{E1 results on the full official test set (seed 42, $t=0.5$)}\label{tab:e1}
@@ -20,7 +20,7 @@ recall stays close to 1 for all three.
 \resizebox{\columnwidth}{!}{\input{tables/e1.tex}}
 \end{table}
 
-\subsection{Held-Out Categories (E2)}
+\subsection{Held-Out Categories (E2)}\label{sec:e2}
 Table~\ref{tab:e2} and Fig.~\ref{fig:e2} give recall on each category when it is absent from training. Eight of
 the nine families stay detectable. For RF and XGBoost, held-out recall is at least 0.96 for every category except
 Fuzzers, and for LR it is at least 0.90. Fuzzers is the exception for every model: recall falls from
@@ -32,14 +32,21 @@ The ranking of models reverses here. On held-out Fuzzers LR beats RF, and RF bea
 over categories and seeds, the generalisation gap (E1 minus E2 recall) is \NumLRSeedGap{} (LR), \NumRFSeedGap{}
 (RF) and \NumXGBSeedGap{} (XGBoost). Almost all of it comes from Fuzzers, so a single average hides the important
 failure, although LR also loses 0.09 on held-out Generic. Worms (44 test flows) is detected perfectly
-by all models, yet its Wilson interval still reaches down to 0.920. The threshold-free view agrees: held-out
-Fuzzers has the lowest ROC-AUC against normal traffic for RF and XGBoost (\NumRFFuzzersAuc{},
-\NumXGBFuzzersAuc{}), and for LR held-out Fuzzers and Generic share the lowest value (both \NumLRFuzzersAuc{}). An
-AUC well above 0.5 means that the scores still rank many Fuzzers flows above normal flows even where the 0.5
-threshold misses them. The normal-traffic FPR of the E2 runs stays between 0.24 and 0.38, except with Fuzzers held
-out, where it falls to 0.06--0.17 for all three models (Table~\ref{tab:e2}). This fits the error analysis below: Fuzzers
-contains the training attacks that look most like normal sessions, so without them fewer normal flows are flagged,
-and the same change costs recall on Fuzzers itself.
+by all models, yet its Wilson interval still reaches down to 0.920. Held-out Fuzzers also has the lowest ROC-AUC against normal traffic for RF and XGBoost (\NumRFFuzzersAuc{},
+\NumXGBFuzzersAuc{}; LR \NumLRFuzzersAuc{}, tied with Generic), but an AUC this far above 0.5 means the scores
+still rank many Fuzzers flows above normal flows that the 0.5 threshold misses. The normal-traffic FPR of the E2 runs stays between 0.24 and 0.38, except with Fuzzers held
+out, where it falls to 0.06--0.17 for all three models (Table~\ref{tab:e2}). Fuzzers contains the training attacks
+that look most like normal sessions, so without them the models flag fewer normal flows and, at the same 0.5
+threshold, fewer Fuzzers flows.
+
+A diagnostic separates this shift in operating point from a loss of ranking. When each Fuzzers-held-out
+model's threshold is lowered until it flags the same share of normal test flows as the matching E1 model
+(\NumXGBMatchFpr{}, \NumRFMatchFpr{} and \NumLRMatchFpr{} for XGBoost, RF and LR), held-out Fuzzers recall
+rises to \NumXGBMatchFuzz{}, \NumRFMatchFuzz{} and \NumLRMatchFuzz{}, against \NumXGBMatchFuzzEone{},
+\NumRFMatchFuzzEone{} and \NumLRMatchFuzzEone{} when Fuzzers is seen, so at matched false-alarm rates the gap is
+\NumMatchGapMin{}--\NumMatchGapMax{} rather than the 0.4--0.5 seen at 0.5. XGBoost is still the weakest. This threshold is set with
+test normal flows, so it is a diagnostic, not a deployable rule; thresholds chosen on training data alone move the
+other way (Section~\ref{sec:thr}).
 
 \begin{table}[t]
 \caption[E2 held-out recall and normal FPR by category]{E2 held-out recall (rec.) and normal FPR by category, seed
@@ -58,11 +65,11 @@ ticks).}
 \end{figure*}
 
 \subsection{Stability Across Seeds}\label{sec:seeds}
-Over \NumSeeds{} seeds, each with its own cross-validation, every result is stable (Table~\ref{tab:seeds}). The
+Every result is stable over \NumSeeds{} seeds, each with its own cross-validation (Table~\ref{tab:seeds}). The
 standard deviation of mean held-out recall is at most \NumRFSeedEtwoSd{}, and the largest per-category standard
 deviation is \NumXGBMaxCatSd{} (XGBoost, \NumXGBMaxCatSdName{}). Held-out Fuzzers recall for XGBoost ranges only
-from \NumXGBSeedFuzzMin{} to \NumXGBSeedFuzzMax{}. LR is deterministic once its regularisation strength is chosen.
-The Fuzzers failure and the model ranking therefore do not depend on the seed.
+from \NumXGBSeedFuzzMin{} to \NumXGBSeedFuzzMax{}. LR is deterministic once
+its regularisation strength is chosen, so neither the Fuzzers failure nor the model ranking depends on the seed.
 
 \begin{table}[t]
 \caption[Mean and standard deviation over ten seeds]{Mean $\pm$ standard deviation over \NumSeeds{} seeds}\label{tab:seeds}
@@ -70,28 +77,31 @@ The Fuzzers failure and the model ranking therefore do not depend on the seed.
 \resizebox{\columnwidth}{!}{\input{tables/seeds.tex}}
 \end{table}
 
-\subsection{False Alarms and Operating Thresholds}
+\subsection{False Alarms and Operating Thresholds}\label{sec:thr}
 The false alarms are not spread evenly. Normal test flows with $\mathit{sttl}=254$ are flagged at
 \NumLRFprSttl{} (LR), \NumRFFprSttl{} (RF) and \NumXGBFprSttl{} (XGBoost), against \NumLRFprOther{},
 \NumRFFprOther{} and \NumXGBFprOther{} for other normal flows, so \NumXGBFpShareSttl{} of XGBoost's false alarms
 come from this group, which is twice as common in test as in training (Fig.~\ref{fig:sttl}). Removing the TTL
-fields does not lower the FPR (Section~\ref{sec:ablation}), so these normal flows resemble attacks in other
-features as well, and the partitions differ in more than one field. On a validation split of the training partition, XGBoost flags only \NumXGBValFprDefault{} of normal
-flows at the same threshold.
+fields does not lower the FPR (Section~\ref{sec:ablation}), so these flows resemble attacks in other features too.
+On a validation split of the training partition, XGBoost flags only \NumXGBValFprDefault{} of normal flows at the
+same threshold.
 
-Choosing the threshold on training-only validation data reduces the alert burden a lot (Table~\ref{tab:thr},
+Choosing the threshold on training-only validation data cuts false alarms by a factor of 7 to 12 (Table~\ref{tab:thr},
 Fig.~\ref{fig:thr}). With the rule ``lowest threshold giving validation FPR $\le 1\%$'', XGBoost's test FPR falls
 from \NumXGBEFpr{} to \NumXGBThrFpr{} (\NumXGBEFp{}$\rightarrow$\NumXGBThrFp{} false alarms) while recall falls
-from \NumXGBERecall{} to \NumXGBThrRecall{}. Unseen attacks pay for this: across the nine E2 runs, mean held-out
+from \NumXGBERecall{} to \NumXGBThrRecall{}. Across the nine E2 runs, mean held-out
 recall drops from \NumXGBThrEtwoDefRecall{} to \NumXGBThrEtwoLowRecall{}, and held-out Fuzzers recall drops to
-\NumXGBThrFuzzRecall{}. The max-F1 rule picks thresholds near 0.5 and changes little. Precision also depends on
+\NumXGBThrFuzzRecall{}. Each held-out run picks its own threshold on its own split (``Fuzz $t$'' in
+Table~\ref{tab:thr}, always above 0.5), so Fuzzers recall can fall even where the E1 threshold drops. The max-F1 rule keeps RF and XGBoost near 0.5 but moves LR to \NumLRMaxFoneT{}, raising its
+FPR to \NumLRMaxFoneFpr{} (\NumLRMaxFoneExtraFp{} more false alarms). Precision also depends on
 the base rate. At the 0.5 threshold, if 1\% of traffic were malicious, fewer than 4\% of alerts would be real
 attacks for any model (Appendix Fig.~\ref{fig:prev}).
 
 \begin{table}[t]
 \caption[Operating thresholds chosen on training-only validation data]{Operating thresholds chosen on
-training-only validation data, applied to the test set (seed 42). Models are refit on 80\% of the training rows,
-so the 0.5 rows differ slightly from Table~\ref{tab:e1}.}
+training-only validation data, applied to the test set (seed 42). E1 $t$ is chosen by the E1 model and Fuzz $t$
+by the Fuzzers-held-out model, each on its own validation split. Models are refit on 80\% of the training rows,
+so the 0.5 rows differ slightly from Tables~\ref{tab:e1} and~\ref{tab:e2}.}
 \label{tab:thr}
 \centering\footnotesize\setlength{\tabcolsep}{2.0pt}
 \resizebox{\columnwidth}{!}{\input{tables/threshold.tex}}
@@ -115,17 +125,17 @@ held-out recall is \NumXGBNdHalfMeanRecall{} (Appendix Fig.~\ref{fig:neardup}). 
 the successes on the eight easy families.
 
 \subsection{Why Fuzzers Is Missed}
-Fig.~\ref{fig:fuzz} compares the Fuzzers flows that XGBoost misses with those it detects. Almost all Fuzzers flows
-carry $\mathit{sttl}=254$, so TTL does not separate the two groups. Behaviour does: \NumFzMissedReply{} of missed
+Fig.~\ref{fig:fuzz} compares the Fuzzers flows that XGBoost misses with those it detects. Almost all carry
+$\mathit{sttl}=254$, so TTL does not separate them. Behaviour does: \NumFzMissedReply{} of missed
 flows receive a server reply (detected: \NumFzDetectedReply{}; normal: \NumFzNormalReply{}), and missed flows last
 longer (median \NumFzMissedDur{}\,s against \NumFzDetectedDur{}\,s) at normal-like packet rates, whereas detected
 ones are short, one-way, very high-rate bursts like the training attacks. In feature space,
 \NumXGBFuzzNnNormal{} of held-out Fuzzers flows have a normal flow as their nearest training neighbour, far more
 than any other category (at most \NumOtherNnNormalMax{}). Among those, XGBoost misses \NumXGBFuzzMissNnNormal{},
 against \NumXGBFuzzMissNnAttack{} of the rest (Appendix Fig.~\ref{fig:nn}). The missed Fuzzers flows look like ordinary
-two-way sessions in these 42 flow statistics, so the features appear to carry little that separates them from
-normal traffic, and none of the three classifiers recovers them. Overall, \NumMissedAll{} test flows are missed by
-all three models, \NumMissedAllFuzz{} of them Fuzzers. Permutation importance on validation data shows what the
+two-way sessions in these 42 flow statistics, so the features carry little that separates them from normal
+traffic, and at the default threshold none of the three classifiers detects them. In their held-out runs,
+\NumMissedAll{} test flows are missed by all three models, \NumMissedAllFuzz{} of them Fuzzers. Permutation importance on validation data shows what the
 models rely on: \texttt{\NumImpEoneXgbFirst} dominates for XGBoost and RF, and \texttt{\NumImpEoneLrFirst},
 \texttt{\NumImpEoneLrSecond} and \texttt{\NumImpEoneLrThird} for LR (Appendix Fig.~\ref{fig:imp}). Importance
 here measures association with the label and says nothing about cause.
@@ -145,9 +155,10 @@ engineered features, re-tuning each variant. For RF and XGBoost nothing changes 
 \NumXGBAbFullFuzz{} to \NumXGBAbNoTtlFuzz{} without TTL. The trees find equivalent signals in the remaining
 features. LR depends more on TTL, and its held-out Generic recall collapses to \NumLRAbNoTtlGeneric{}. The four
 engineered features separate attacks better on their own than raw counts (single-feature AUC \NumAucPktRatio{}
-for the packet ratio against \NumAucDbytes{} for \texttt{dbytes}), but removing them moves no metric by more than
-0.011 in either direction, so their information is already present in the raw fields. The high test FPR is
-therefore not a TTL artefact.
+for the packet ratio against \NumAucDbytes{} for \texttt{dbytes}), but removing them changes no E1 metric or E2
+mean by more than 0.011, so their information is largely present in the raw fields. The one larger shift is RF's
+held-out Fuzzers recall, which moves by \NumRFNoEngFuzzDelta{}. The high test FPR is therefore not a TTL
+artefact.
 
 \begin{table}[t]
 \caption[Shortcut and feature ablation]{Ablation (seed 42; each variant re-tuned). E2 columns are means over the
@@ -158,31 +169,34 @@ nine held-out categories.}
 \end{table}
 
 \subsection{Normal-Only Anomaly Baseline}
-An Isolation Forest fitted only to normal training flows never sees any attack, so every family is unseen for it.
+An Isolation Forest fitted only to normal training flows treats every family as unseen.
 With its threshold at the 99th percentile of held-back normal training scores, it keeps test FPR at
 \NumIfNinetynineFpr{} but detects only \NumIfNinetynineRecall{} of attacks and \NumIfNinetynineFuzzRecall{} of
-Fuzzers (overall ROC-AUC \NumIfAuc{}; Appendix Table~\ref{tab:iso}). Raising an alert when either it or XGBoost fires lifts
-held-out Fuzzers recall only from \NumXGBFuzzersRecall{} to \NumHyNinetynineFuzzRecall{}.
-Changing the detector type does not rescue Fuzzers either.
+Fuzzers (overall ROC-AUC \NumIfAuc{}; Appendix Table~\ref{tab:iso}). Alerting when either it or XGBoost fires lifts
+held-out Fuzzers recall only from \NumXGBFuzzersRecall{} to \NumHyNinetynineFuzzRecall{}, so a different detector
+type does not rescue Fuzzers either.
 
 \subsection{Training and Prediction Time}
 On one CPU thread, training on the \NumTrainClean{} cleaned rows takes \NumLRFitS{}\,s (LR), \NumXGBFitS{}\,s
 (XGBoost) and \NumRFFitS{}\,s (RF), and prediction costs \NumLRUsPerFlow{}, \NumXGBUsPerFlow{} and
-\NumRFUsPerFlow{}\,$\mu$s per flow (about \NumXGBFlowsPerS{} flows per second for XGBoost), so speed does not
-decide between them.
+\NumRFUsPerFlow{}\,$\mu$s per flow (about \NumXGBFlowsPerS{} flows per second for XGBoost; Appendix
+Fig.~\ref{fig:timing}), so speed does not decide between them.
 
 \subsection{Implications for a Real-World Decision}
 For a security team choosing a detector, the results support three decisions. First, a supervised detector
-can be expected to flag new families that resemble known attack behaviour (eight of nine here). Second, it cannot be relied on for attacks that imitate normal
-two-way sessions, such as the missed Fuzzers flows. These need session-level or payload-aware detection,
-signatures, or analyst review. Third, the operating threshold must be set for the alert budget on the team's own
-traffic. At the default threshold a quarter to a third of normal flows raised alerts on this test set, while a
-validation-chosen threshold cuts false alarms by 7 to 12 times and makes unseen attacks easier to miss. E1
-accuracy alone should not drive model selection, since the best E1 model was the worst on held-out Fuzzers.
+can be expected to flag new families that resemble known attack behaviour (eight of nine here). Second, at its
+default threshold it misses about half of an unseen family that imitates normal two-way sessions, and a lower
+threshold recovers most of it only when a quarter or more of normal flows raise alerts; such attacks need
+session-level or payload-aware detection, signatures or analyst review. Third, the threshold must be set for the
+team's own alert budget: a validation-chosen threshold cuts false alarms 7 to 12 times but misses more unseen
+attacks. E1 accuracy alone should not drive model selection, since the best E1 model was the worst on held-out
+Fuzzers.
 
 \subsection{Limitations}
 E2 holds out a label on one benchmark, not a time period, network or campaign, so it is a proxy for novelty. The
 test partition differs from training in class mix and in TTL-linked normal traffic; the high FPR is associated
 with this shift and may not transfer to other networks. Small families (Worms, Shellcode) have wide intervals.
-Exact and near-duplicate audits cannot prove semantic novelty. The hyperparameter grids were small, and removing
-duplicates before CV may make CV scores slightly optimistic, although the test set was never used for any choice.
+Exact and near-duplicate audits cannot prove semantic novelty. The hyperparameter grids were small. CV and
+validation use de-duplicated training data unlike the test set, so they understate the test FPR (XGBoost
+validation FPR \NumXGBValFprDefault{}); no choice used the test set. The matched-rate analysis in Section~\ref{sec:e2} uses test normal flows and is reported only as a
+diagnostic.

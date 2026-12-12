@@ -56,13 +56,18 @@ with Fuzzers held out.}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=.40\textwidth]{../figures/final/fig14_seed_spread.pdf}\hfill
-\includegraphics[width=.40\textwidth]{../figures/final/fig21_near_duplicate.pdf}\hfill
-\includegraphics[width=.18\textwidth]{../figures/final/fig24_timing.pdf}
-\caption[Seed spread, near-duplicate audit and timing]{Left: spread over \NumSeeds{} seeds. Centre: recall on
-held-out flows farther than each distance tolerance from all training flows. Right: single-thread training and
-per-flow prediction time.}
+\includegraphics[width=.49\textwidth]{../figures/final/fig14_seed_spread.pdf}\hfill
+\includegraphics[width=.49\textwidth]{../figures/final/fig21_near_duplicate.pdf}
+\caption[Seed spread and near-duplicate audit]{Left: spread over \NumSeeds{} seeds. Right: recall on held-out flows
+farther than each distance tolerance from all training flows.}
 \label{fig:neardup}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.36\textwidth]{../figures/final/fig24_timing.pdf}
+\caption[Training and prediction time]{Single-thread training time and per-flow prediction time.}
+\label{fig:timing}
 \end{figure}
 
 \begin{figure}[h]

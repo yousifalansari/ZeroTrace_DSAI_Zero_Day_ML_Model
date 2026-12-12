@@ -4,9 +4,9 @@ Supervised intrusion detection systems (IDSs) report accuracies above 95\% on th
 example 98.67\% for a Random Forest \cite{ahmad2021} and 98.43\% for a multi-stage pipeline \cite{moualla2021}.
 These are closed-set results: every attack family in the test set also appears in training. A security team
 faces a harder case, because attackers keep changing tools. If a detector has only learned the fingerprints of named attacks, a strong benchmark
-score gives false confidence and an unfamiliar family passes as normal traffic. The opposite error matters as
-well. Every normal flow flagged as an attack is an alert that an analyst must clear, so a detector with high
-recall and a high false-positive rate (FPR) can be unusable in a security operations centre.
+score gives false confidence and an unfamiliar family passes as normal traffic. The opposite error matters too:
+every normal flow flagged as an attack is an alert an analyst must clear, so a detector with a high false-positive
+rate (FPR) can be unusable in a security operations centre.
 
 The problem studied is whether a classical binary classifier, trained on normal traffic and a set of known attack
 families, still labels flows from a family it never saw as malicious, and how far its scores fall compared with
@@ -20,14 +20,12 @@ The scope is the official UNSW-NB15 training and testing partitions \cite{mousta
 novelty. It does not hold out a time period, network, campaign or device, so the results are category-held-out
 benchmark evidence and cannot prove operational zero-day protection.
 
-The contribution is a matched, per-category comparison of conventional (E1) and held-out (E2) recall and FPR for
-three models, repeated over \NumSeeds{} seeds with full cross-validation, together with thresholds chosen on
-training-only validation data, audits of exact and near-duplicate overlap and of testbed shortcuts (TTL and
-protocol), a normal-only anomaly baseline, and an analysis of the missed flows. In short, the approach is to clean the training partition, fit a leakage-free pipeline inside every
-cross-validation fold, train each model with and without each attack family, and score all runs on the untouched
-official test set. Section~\ref{sec:related} reviews related work, Section~\ref{sec:data} describes the data and
-its preparation, Section~\ref{sec:method} the methods, and Section~\ref{sec:results} the results.
-Sections~\ref{sec:ethics} to~\ref{sec:conclusion} cover ethics, team contributions and conclusions.
+The contribution is a per-category comparison of conventional (E1) and held-out (E2) recall and FPR for three
+models over \NumSeeds{} seeds, with thresholds chosen on training-only validation data, a comparison at matched
+false-alarm rates, audits of duplicate overlap and testbed shortcuts (TTL and protocol), a normal-only anomaly
+baseline, and an analysis of the missed flows. The training partition is cleaned, the preprocessing pipeline is fit
+inside every cross-validation fold, and every run is scored on the untouched official test set. Sections~\ref{sec:related} to~\ref{sec:results} cover related work, data, methods and results, and
+Sections~\ref{sec:ethics} to~\ref{sec:conclusion} ethics, team contributions and conclusions.
 
 \section{Related Work}\label{sec:related}
 Most UNSW-NB15 studies evaluate in the closed set. Ahmad et al.\ grouped the features into flow, MQTT and TCP sets
@@ -66,11 +64,11 @@ Study & Setting & Main result & Use in this project \\
 
 Prior holdout studies used cross-validation on the full 2.54M-record corpus \cite{sarhan2023} or averaged over
 many removals \cite{uddin2024}. None compares, on the official partitions, a model's held-out recall for each
-category with its closed-set recall for the same category, alongside the false-alarm rate. LR and gradient
-boosting, common in closed-set comparisons \cite{ajagbe2024}, are rarely tested on held-out families. This
-project therefore takes the models from the closed-set literature and the protocol from the holdout literature,
-reports results per category as \cite{sarhan2023} motivates, tests whether Fuzzers is again the hard case, and adds the
-overlap, shortcut and threshold audits that the earlier studies did not report.
+category with its closed-set recall for the same category alongside the false-alarm rate, and LR and gradient
+boosting \cite{ajagbe2024} are rarely tested on held-out families. This project takes the models from the
+closed-set literature and the protocol from the holdout literature, reports results per category as
+\cite{sarhan2023} motivates, tests whether Fuzzers is again the hard case, and adds overlap, shortcut and threshold
+audits.
 
 \section{Dataset and Data Preparation}\label{sec:data}
 \subsection{Source, Access and Features}
@@ -210,8 +208,8 @@ intervals.
 For the threshold study, 20\% of the training rows of each run (stratified by category) is held back. On these
 validation rows the threshold that maximises F1 is selected, and the lowest threshold with validation FPR $\le 1\%$,
 and both are then applied to the test set. The overlap audit counts exact feature-vector matches between held-out test
-flows and the remaining training data, and measures nearest-neighbour distances in a standardised log space where
-categorical mismatches count as distant, at tolerances of 0 to 2 standard units. The shortcut ablation
+flows and the remaining training data, and nearest-neighbour distances (0 to 2 standard units) in a standardised
+log space. The shortcut ablation
 reruns E1 and E2 without the TTL fields (\texttt{sttl}, \texttt{dttl}, \texttt{ct\_state\_ttl}), without TTL and
 \texttt{proto}, and without the four engineered features, re-tuning each variant by CV. Dropping only the ``rare
 protocol'' one-hot column would leave the information in place, since the all-zero pattern still identifies it,
@@ -224,10 +222,8 @@ held-back normal training flows, alone and combined with XGBoost by a logical OR
 The code uses Python 3.12 with pandas 3.1.1, NumPy 2.5.5, scikit-learn 1.9.1, XGBoost 3.4.1 and SciPy 1.18.1,
 pinned in \texttt{requirements-lock.txt}. The shared package \texttt{zerotrace} holds the data checks, pipeline and
 models. \texttt{run\_final.py} runs every experiment stage, \texttt{summarize\_final.py} writes every number and
-table in this report from the result files (no number is typed by hand), and \texttt{make\_figures.py} draws the
-figures. After cloning \RepoURL{} and installing the lock file, \texttt{python reproduce\_all.py} runs the unit
-tests and then rebuilds all results, figures and this report (about one hour on a 10-core laptop;
-\texttt{--quick} gives a 3-minute smoke test). The seven unit tests check the cleaning counts, the absence of label
-features, fold-only preprocessing, the metrics, and an exact reproduction of the Progress Report~2 seed-42
-confusion counts. The repository README gives the dataset download links, the expected file names and digests,
-and one command per stage.
+table of results in this report from the result files, and \texttt{make\_figures.py} draws the
+figures. After cloning the repository and installing the lock file, \texttt{python reproduce\_all.py} runs the seven
+unit tests (cleaning counts, no label features, fold-only preprocessing, metrics, and an exact reproduction of the
+Progress Report~2 seed-42 confusion counts) and rebuilds all results and figures in about one hour on a 10-core
+laptop. The README gives the dataset links, file digests and one command per stage.

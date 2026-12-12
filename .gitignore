@@ -18,3 +18,6 @@ results/**/*_checkpoint.csv
 .ipynb_checkpoints/
 FINAL_PHASE_HANDOFF.md
 results/quick/
+
+# Office lock files
+~$*

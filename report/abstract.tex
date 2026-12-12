@@ -1,13 +1,16 @@
 Supervised network intrusion detectors report near-perfect accuracy on UNSW-NB15, but these closed-set scores do
 not show whether a detector flags an attack family it has never seen. Logistic Regression, Random Forest and
-XGBoost binary detectors are trained on the official UNSW-NB15 partitions, and a conventional test (E1) is compared with a
-leave-one-attack-category-out test (E2), over \NumSeeds{} seeds with leakage-free preprocessing and
-cross-validation. All models detect \NumLRERecall{}--\NumXGBERecall{} of attacks in E1, and eight of the nine
+XGBoost binary detectors are trained on the official UNSW-NB15 partitions, and a conventional test (E1) is compared
+with a leave-one-attack-category-out test (E2) over \NumSeeds{} seeds, with preprocessing and tuning fitted on
+training folds only. All models detect \NumLRERecall{}--\NumXGBERecall{} of attacks in E1, and eight of the nine
 attack families remain detectable when held out (mean held-out recall \NumXGBSeedEtwo{} for XGBoost). Fuzzers is
-the exception: recall falls from about 0.91 to \NumXGBFuzzersRecall{}--\NumLRFuzzersRecall{}, because the missed
-flows are two-way sessions that sit next to normal traffic in feature space, and the best E1 model (XGBoost) is
-the worst on it. The default threshold flags \NumXGBEFpr{}--\NumLREFpr{} of normal test flows. A threshold chosen
-on training-only validation data lowers XGBoost's false-positive rate to \NumXGBThrFpr{} at the cost of held-out
-recall. Duplicate, near-duplicate and TTL-shortcut audits show that these findings do not come from repeated
-records or a single testbed field. Classical detectors can be relied on for unseen attacks that behave like known
-ones, while attacks that imitate normal sessions need other defences.
+the exception: at the default threshold its recall falls from about 0.91 to
+\NumXGBFuzzersRecall{}--\NumLRFuzzersRecall{}, and XGBoost, the best E1 model, does worst on it. Much of this drop
+comes from the held-out models flagging fewer normal flows. When their threshold is set to give the same
+false-alarm rate as in E1, they detect \NumMatchFuzzMin{}--\NumMatchFuzzMax{} of Fuzzers, and the flows still missed
+are two-way sessions that sit next to normal traffic in feature space. The default threshold flags
+\NumXGBEFpr{}--\NumLREFpr{} of normal test flows; a threshold chosen on training-only validation data lowers
+XGBoost's rate to \NumXGBThrFpr{} at the cost of held-out recall. Duplicate, near-duplicate and TTL-shortcut audits
+show that these findings do not come from repeated records or a single testbed field. Classical detectors can be
+relied on for unseen attacks that behave like known ones, while attacks that imitate normal sessions need other
+defences.

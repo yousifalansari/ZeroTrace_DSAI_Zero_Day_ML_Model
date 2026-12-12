@@ -56,6 +56,49 @@ def brace_arg(s, i):
     raise ValueError("unbalanced braces")
 
 
+MATH_MAP = [(r"\\mathit\{([^{}]*)\}", r"\1"), (r"\\text\{([^{}]*)\}", r"\1"), (r"\\textless\{\}", "<"),
+            (r"\\le\b", "≤"), (r"\\ge\b", "≥"), (r"\\rightarrow\b", "→"), (r"\\approx\b", "≈"), (r"\\pm\b", "±"),
+            (r"\\times\b", "×"), (r"\\mu\b", "µ"), (r"\\in\b", " ∈ "), (r"\\log\b", "log"), (r"\\\{", "@LB@"),
+            (r"\\\}", "@RB@"), (r"\\,", " "), (r"\^\{-6\}", "⁻⁶"), (r"\\%", "%")]
+
+
+def tex_to_text(t):
+    """Expand \\Num... macros, then rewrite simple inline math as Unicode so Word needs no equation objects."""
+    nums = dict(re.findall(r"\\newcommand\{\\(Num\w+)\}\{(.*)\}\n", (HERE / "numbers.tex").read_text()))
+    for _ in range(2):
+        t = re.sub(r"\\(Num[A-Za-z]+)(\{\})?", lambda m: nums.get(m.group(1), m.group(0)), t)
+    def conv(m):
+        x = m.group(1)
+        for pat, rep in MATH_MAP:
+            x = re.sub(pat, rep, x)
+        if "\\" in x or "^" in x or "_" in x:
+            return m.group(0)                       # leave anything more complex to pandoc
+        x = " ".join(x.split())
+        x = re.sub(r"\s*([=<>≤≥])\s*", r" \1 ", x).strip()
+        if re.fullmatch(r"[A-Za-z]", x):
+            return "\\textit{" + x + "}"
+        if re.fullmatch(r"[a-z]+ = .*", x):          # variable = value, e.g. sttl = 254
+            v, rest = x.split(" = ", 1)
+            return "\\textit{" + v + "} = " + rest
+        return x.replace("%", "\\%").replace("@LB@", "\\{").replace("@RB@", "\\}")
+    return re.sub(r"(?<![\\$])\$([^$]+?)\$", conv, t)
+
+
+class StyleLookup:
+    """Style access by display name that works whether pandoc writes "Heading 1" or "heading 1"."""
+    def __init__(self, styles):
+        self.styles = styles
+
+    def __iter__(self):
+        return iter(self.styles)
+
+    def __getitem__(self, name):
+        for s in self.styles:
+            if s.name and s.name.lower() == name.lower():
+                return s
+        return self.styles[name]
+
+
 ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"]
 
 
@@ -91,9 +134,11 @@ def flatten():
 
     # placeholders, cites, refs
     body = re.sub(r"\\Who\[([^\]]*)\]", r"[\1]", body).replace("\\Who", "[name(s)]")
-    body = re.sub(r"\\cite\{([^}]+)\}", lambda m: ", ".join(f"[{cites[k.strip()]}]" for k in m.group(1).split(",")), body)
+    body = re.sub(r"\\cite\{([^}]+)\}",
+                  lambda m: "{" + ", ".join(f"[{cites[k.strip()]}]" for k in m.group(1).split(",")) + "}", body)
     body = re.sub(r"\\ref\{([^}]+)\}", lambda m: labels[m.group(1)], body)
     body = re.sub(r"\\label\{[^}]+\}", "", body)
+    body = body.replace("\\newline", ", ")                     # "Name\newline ID" in the team table
     for cmd in ["\\balance", "\\clearpage", "\\centering", "\\footnotesize", "\\small", "\\hfill", "\\twocolumn"]:
         body = body.replace(cmd, " ")
     body = re.sub(r"\\(thispagestyle|pagestyle|pagenumbering)\{[^}]*\}", " ", body)
@@ -159,6 +204,14 @@ def flatten():
             parts = []
             for w, path in imgs:
                 fn = Path(path).name.replace(".pdf", ".png")
+                if appendix:
+                    from PIL import Image
+                    with Image.open(FIGDIR / fn) as im:
+                        ratio = im.height / im.width
+                    width = min(6.3, 3.1 / ratio)
+                    images.append((fn, width))
+                    parts.append(f"\\includegraphics{{{FIGDIR / fn}}}")
+                    continue
                 if "textwidth" in w:
                     frac = float(w.replace("\\textwidth", "") or 1)
                     width = frac * (TEXT_W - 0.9)          # leave room for gaps between side-by-side images
@@ -170,7 +223,11 @@ def flatten():
                 images.append((fn, width))
                 parts.append(f"\\includegraphics{{{FIGDIR / fn}}}")
             tag = "@@WIDEFIG@@" if (star or appendix) and not appendix else ""
-            out.append(f"\n\n{tag}{' '.join(parts)}\n\n@@CAPTION@@{tag}Fig. {fig}. {caption}\n\n")
+            joiner = "\n\n" if appendix else " "
+            if appendix and len(imgs) > 1:              # stacked in Word, so left/right become top/bottom
+                caption = caption.replace("Left:", "Top:").replace("Right:", "Bottom:")
+                lists["fig"][-1] = (str(fig), short, caption)
+            out.append(f"\n\n{tag}{joiner.join(parts)}\n\n@@CAPTION@@{tag}Fig. {fig}. {caption}\n\n")
         else:
             tab += 1
             lists["tab"].append((ROMAN[tab - 1], short, caption))
@@ -178,6 +235,8 @@ def flatten():
             wide = "@@WIDETAB@@" if (not appendix and "Contribution" not in tabular) else ""
             out.append(f"\n\n@@TCAPTION@@{wide}TABLE {ROMAN[tab - 1]}\n\n@@TCAPTION@@{wide}{caption}\n\n{tabular}\n\n")
     body = "".join(out)
+    head = [tex_to_text(h) for h in head]
+    body = tex_to_text(body)
     doc = "\\documentclass{article}\n" + macros + "\\begin{document}\n" + "\n\n".join(head) + "\n\n@@BODY@@\n\n" + body + "\\end{document}\n"
     return doc, images, lists, rq
 
@@ -383,7 +442,7 @@ def build(pages=None):
     raw = HERE / "_raw.docx"
     subprocess.run(["pandoc", str(flat), "-f", "latex", "-o", str(raw)], check=True, cwd=HERE)
     d = Document(str(raw))
-    st = d.styles
+    st = StyleLookup(d.styles)
     for name in ["Normal", "Body Text", "First Paragraph", "Compact"]:
         if name in [s.name for s in st]:
             style_font(st[name], 10)
