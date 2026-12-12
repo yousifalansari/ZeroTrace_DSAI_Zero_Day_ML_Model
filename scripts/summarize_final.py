@@ -6,13 +6,21 @@ Outputs
   report/numbers.tex               LaTeX macros (\\NumXxx) used in the report text, so no number is typed by hand
   report/tables/*.tex              LaTeX tables
 
-Run after run_final.py --stage all:  python summarize_final.py
+Run after scripts/run_final.py --stage all:  python scripts/summarize_final.py
 """
 from __future__ import annotations
 
+import os
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]  # repository root
+sys.path.insert(0, str(REPO))  # import zerotrace without installing it
+os.chdir(REPO)  # every path in this script is relative to the repository root
+
+
 import json
 import re
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -20,7 +28,6 @@ import pandas as pd
 from zerotrace import CATEGORIES, CATEGORY, MODELS, TARGET, clean_train, feature_columns, load_data, row_hashes, wilson
 from zerotrace.config import EXPECTED, PRIMARY_SEED
 
-import os
 F = Path(os.environ.get("ZT_RESULTS", "results/final"))
 REP = Path(os.environ.get("ZT_REPORT", "report"))
 TAB = REP / "tables"

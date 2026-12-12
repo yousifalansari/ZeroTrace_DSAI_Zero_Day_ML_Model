@@ -1,16 +1,24 @@
 """Reproducible PR02 experiments (kept for the PR02 record; the final report uses run_final.py) for the UNSW-NB15 category-holdout study.
 
 Writes new artifacts under results/pr02 and figures/pr02; existing artifacts are
-left untouched. Run with: python run_pr02.py --data-dir data
+left untouched. Run with: python scripts/pr02/run_pr02.py --data-dir data
 """
 from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]  # repository root
+sys.path.insert(0, str(REPO))  # import zerotrace without installing it
+os.chdir(REPO)  # every path in this script is relative to the repository root
+
 
 import argparse
 from importlib.metadata import version
 import json
 import platform
 import warnings
-from pathlib import Path
 
 import numpy as np
 import pandas as pd

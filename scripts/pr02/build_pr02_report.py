@@ -9,10 +9,10 @@ from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
-ROOT=Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]  # repository root
 R=ROOT/"results/pr02"
 F=ROOT/"figures/pr02"
-OUT=ROOT/"Progress_Report_02.docx"
+OUT=ROOT/"docs/progress_reports/Progress_Report_02.docx"
 e1=pd.read_csv(R/"E1_overall.csv")
 e2=pd.read_csv(R/"E2_loaco.csv")
 cats=pd.read_csv(R/"E1_by_category.csv")

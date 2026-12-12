@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 from matplotlib.lines import Line2D
 
-ROOT=Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]  # repository root
 OUT=ROOT/"figures/pr02"
 OUT.mkdir(parents=True,exist_ok=True)
 train=pd.read_csv(ROOT/"data/train.csv")

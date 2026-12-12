@@ -6,8 +6,16 @@ with the dataviz validator for colour-vision-deficiency separation; every multi-
 """
 from __future__ import annotations
 
-import json
+import os
+import sys
 from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]  # repository root
+sys.path.insert(0, str(REPO))  # import zerotrace without installing it
+os.chdir(REPO)  # every path in this script is relative to the repository root
+
+
+import json
 
 import matplotlib
 matplotlib.use("Agg")
@@ -20,7 +28,6 @@ from sklearn.metrics import precision_recall_curve, roc_curve
 from zerotrace import CATEGORIES, CATEGORY, MODELS, TARGET, clean_train, feature_columns, load_data
 from zerotrace.config import PRIMARY_SEED
 
-import os
 F = Path(os.environ.get("ZT_RESULTS", "results/final"))
 FIG = Path(os.environ.get("ZT_FIGURES", "figures/final"))
 FIG.mkdir(parents=True, exist_ok=True)

@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
-"$PY" summarize_final.py
+"$PY" scripts/summarize_final.py
 cd report
 tectonic --keep-intermediates main.tex
 cp main.pdf DSAI310_Final_Report.pdf

@@ -1,23 +1,28 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+.pytest_cache/
 
-# Large UNSW-NB15 raw corpus parts are documented in README.md, not committed.
-UNSW-NB15_DATA/UNSW-NB15_1.csv
-UNSW-NB15_DATA/UNSW-NB15_2.csv
-UNSW-NB15_DATA/UNSW-NB15_3.csv
-
-# Large raw corpus files (>50 MB) are not inputs to any script; download links are in README.md.
-UNSW-NB15_DATA/UNSW-NB15_4.csv
-UNSW-NB15_DATA/NUSW-NB15_GT.csv
+# Large UNSW-NB15 raw corpus files (>50 MB) are not inputs to any script; download links are in README.md.
+data/raw/UNSW-NB15_1.csv
+data/raw/UNSW-NB15_2.csv
+data/raw/UNSW-NB15_3.csv
+data/raw/UNSW-NB15_4.csv
+data/raw/NUSW-NB15_GT.csv
 
 # Local environment and regenerated artifacts
 .venv/
 models/
+app/models/
 results/**/*_checkpoint.csv
-.ipynb_checkpoints/
-FINAL_PHASE_HANDOFF.md
 results/quick/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+poster/node_modules/
+
+# Personal working notes
+docs/notes/FINAL_PHASE_HANDOFF.md
 
 # Office lock files
 ~$*

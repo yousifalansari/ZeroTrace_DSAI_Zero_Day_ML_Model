@@ -21,18 +21,26 @@ Stages (run in this order; `all` runs every stage):
   timing     single-thread fit and prediction time per model (E1, seed-42 hyperparameters).
 
 Usage:
-  python run_final.py --stage all            # everything (about 1 hour on a 10-core laptop)
-  python run_final.py --stage main           # one stage
-  python run_final.py --stage all --quick    # small-sample smoke test (few minutes) -> results/quick/
+  python scripts/run_final.py --stage all            # everything (about 1 hour on a 10-core laptop)
+  python scripts/run_final.py --stage main           # one stage
+  python scripts/run_final.py --stage all --quick    # small-sample smoke test (few minutes) -> results/quick/
 """
 from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]  # repository root
+sys.path.insert(0, str(REPO))  # import zerotrace without installing it
+os.chdir(REPO)  # every path in this script is relative to the repository root
+
 
 import argparse
 import json
 import platform
 import time
 import warnings
-from pathlib import Path
 
 import numpy as np
 import pandas as pd

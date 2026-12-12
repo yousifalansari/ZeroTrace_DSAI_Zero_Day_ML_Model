@@ -1,6 +1,8 @@
 """Export report/numbers.tex (generated from results/final) as plain-text JSON for the poster."""
-import json, re
+import json, os, re
 from pathlib import Path
+
+os.chdir(Path(__file__).resolve().parents[1])  # paths below are relative to the repository root
 tex = Path("report/numbers.tex").read_text()
 out = {}
 for k, v in re.findall(r"\\newcommand\{\\(\w+)\}\{(.*)\}\s*$", tex, re.M):

@@ -221,9 +221,9 @@ held-back normal training flows, alone and combined with XGBoost by a logical OR
 \subsection{Tools and Reproducibility}\label{sec:repro}
 The code uses Python 3.12 with pandas 3.1.1, NumPy 2.5.5, scikit-learn 1.9.1, XGBoost 3.4.1 and SciPy 1.18.1,
 pinned in \texttt{requirements-lock.txt}. The shared package \texttt{zerotrace} holds the data checks, pipeline and
-models. \texttt{run\_final.py} runs every experiment stage, \texttt{summarize\_final.py} writes every number and
-table of results in this report from the result files, and \texttt{make\_figures.py} draws the
-figures. After cloning the repository and installing the lock file, \texttt{python reproduce\_all.py} runs the seven
+models. In \texttt{scripts/}, \texttt{run\_final.py} runs every experiment stage, \texttt{summarize\_final.py} writes
+every number and table of results in this report from the result files, and \texttt{make\_figures.py} draws the
+figures. A Streamlit demo in \texttt{app/} retrains any E1 or E2 model and scores test flows. After cloning the repository and installing the lock file, \texttt{python reproduce\_all.py} runs the seven
 unit tests (cleaning counts, no label features, fold-only preprocessing, metrics, and an exact reproduction of the
 Progress Report~2 seed-42 confusion counts) and rebuilds all results and figures in about one hour on a 10-core
 laptop. The README gives the dataset links, file digests and one command per stage.

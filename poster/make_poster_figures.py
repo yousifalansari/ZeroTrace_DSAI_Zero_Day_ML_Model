@@ -4,7 +4,12 @@ Figures are drawn at report size and placed on the poster at about 3x, so 7-8 pt
 about 21-24 pt. Originals are re-rendered at 800 dpi; three compact variants fit the 30 cm side panels.
 """
 import os
+import sys
 from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+os.chdir(REPO)
+sys.path.insert(0, str(REPO / "scripts"))  # make_figures.py lives in scripts/
 
 os.environ["ZT_FIGURES"] = "poster/figures"
 import matplotlib.pyplot as plt  # noqa: E402

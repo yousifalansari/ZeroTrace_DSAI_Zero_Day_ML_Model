@@ -8,7 +8,7 @@ import pytest
 from zerotrace import (CATEGORY, ID, TARGET, FlowFeatures, clean_train, feature_columns, fit_eval, get_metrics,
                        heldout_split, load_data, mcnemar, wilson)
 
-DATA = Path("data")
+DATA = Path(__file__).resolve().parents[1] / "data"
 needs_data = pytest.mark.skipif(not (DATA / "train.csv").exists(), reason="data/train.csv not present")
 
 
