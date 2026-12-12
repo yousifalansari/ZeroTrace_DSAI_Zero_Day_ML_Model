@@ -56,6 +56,7 @@ and are not stored in the repository; they are available from the same official 
 | Rebuild all figures | `python make_figures.py` | ~1 min |
 | Rebuild the report, PDF + Word (needs [Tectonic](https://tectonic-typesetting.github.io) and [pandoc](https://pandoc.org)) | `bash report/build_report.sh` | ~30 s |
 | Exploratory notebook | `jupyter notebook PR02_UNSW_NB15_workflow.ipynb` | |
+| Rebuild the trifold poster (needs Node.js; `cd poster && npm install` once) | `python poster/export_numbers.py && PYTHONPATH=. python poster/make_poster_figures.py && node poster/build_poster.js` | ~1 min |
 
 `run_final.py --stage main` resumes where it stopped if interrupted.
 
@@ -80,6 +81,7 @@ open figures/final/fig10_e2_recall_by_category.png                              
 | `results/final/` | Final machine-readable results (`runs.csv` = every E1/E2 run; `run_manifest.json` = versions, seeds, hashes) |
 | `figures/final/` | Final figures (`.png` and `.pdf`) |
 | `report/` | IEEE-format LaTeX source, generated tables/numbers, PDF and Word versions of the final report |
+| `poster/` | Trifold poster (`ZeroTrace_Poster.pptx`, 121 x 91 cm: 30 / 61 / 30 cm panels) and the scripts that build it from `results/final/` |
 | `run_pr02.py`, `results/pr02/`, `figures/pr02/`, `Progress_Report_02.*`, `build_pr02_report.py`, `generate_pr02_*` | Progress Report 2 record (same pipeline, seeds 42/7/21) |
 | `PR02_UNSW_NB15_workflow.ipynb` | Exploratory analysis and initial Logistic Regression workflow |
 | `project resources/` | Course guideline, proposal, Progress Report 1 |
