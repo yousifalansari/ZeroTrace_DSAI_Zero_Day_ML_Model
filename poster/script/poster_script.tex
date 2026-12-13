@@ -1,0 +1,586 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{amsmath}
+
+\usepackage{tgtermes}
+\usepackage{tgheros}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=2pt,topsep=3pt}
+
+\definecolor{say}{HTML}{257DE0}
+\definecolor{why}{HTML}{00A07A}
+\definecolor{qa}{HTML}{F47230}
+\definecolor{ink}{HTML}{333333}
+
+\titleformat{\section}{\sffamily\Large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\newtcolorbox{saybox}{colback=say!6,colframe=say,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title={\sffamily\bfseries Say this},fonttitle=\small,coltitle=white,breakable}
+\newtcolorbox{whybox}{colback=why!6,colframe=why,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title={\sffamily\bfseries Why we did it this way},fonttitle=\small,coltitle=white,breakable}
+\newtcolorbox{qabox}{colback=qa!6,colframe=qa,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title={\sffamily\bfseries Likely questions},fonttitle=\small,coltitle=white,breakable}
+\newcommand{\Q}[1]{\par\smallskip\textbf{Q: #1}\par}
+\newcommand{\A}{\textit{A:}~}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily ZeroTrace poster: presenter script}
+\fancyhead[R]{\small\sffamily DSAI 310, Fall 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\graphicspath{{../figures/}}
+
+\begin{document}
+
+\begin{center}
+{\sffamily\LARGE\bfseries Presenter Script and Q\&A Guide}\\[4pt]
+{\sffamily\large Detecting Previously Unseen Network Attacks: A Category-Held-Out Evaluation of ML Detectors on UNSW-NB15}\\[6pt]
+Yousif Alansari (F2400202) \quad Ahmed Hazeem (F2400204) \quad Sayed Ahmed (F2400231)\\
+DSAI 310: Introduction to Data Science \quad Dr.\ Maqbool Khan \quad American University of Bahrain
+\end{center}
+
+\medskip
+\textbf{How to use this guide.} Part~1 is the short pitch for a visitor who has two minutes. Part~2 follows the
+poster panel by panel (numbers 1 to 14 match the poster). Each panel has what to say, the reasoning behind
+our choices, and the questions a judge is likely to ask, with answers. Part~3 explains how to read each figure.
+Part~4 is a one-page sheet of the numbers you need. Part~5 is a bank of harder questions. Part~6 is a glossary.
+Unless stated otherwise, numbers are seed 42 at threshold 0.5, which is what the poster shows.
+
+\tableofcontents
+
+\newpage
+%=====================================================================
+\section{The two-minute pitch}
+
+\begin{saybox}
+``Papers report 98\% accuracy for intrusion detectors on UNSW-NB15, but in those tests every attack type in the
+test set was also in training. Real attackers bring new types. So we asked: if a detector has never seen an attack
+family, does it still flag it, and how many false alarms does it raise?
+
+We trained Logistic Regression, Random Forest and XGBoost two ways. E1 is the normal test: train on everything,
+test on the official test set. E2 leaves one of the nine attack families out of training, then checks how much of
+that family is still caught. We did this for all nine families, three models and ten seeds: 300 tuned runs.
+
+The good news: eight of nine families are still caught above 90\% even when unseen. The bad news is Fuzzers:
+recall drops from about 0.91 when seen to 0.42--0.49 when unseen, and the best E1 model, XGBoost, is the worst on it.
+The missed Fuzzers flows look like ordinary two-way sessions in the features, so no classifier we tried recovers them.
+
+The second finding is false alarms: at the default threshold, a quarter to a third of normal test traffic is
+flagged. A threshold chosen on training data cuts that 7 to 12 times, but then fewer unseen attacks are caught.
+So pick detectors on held-out recall and false-alarm rate, not on headline accuracy.''
+\end{saybox}
+
+\textbf{Three sentences if you only have 30 seconds:} Supervised detectors still catch most attack families they
+never saw (8 of 9). They miss about half of Fuzzers, the family that looks like normal sessions, and the best
+benchmark model misses it most. Headline accuracy hides both this and a very high false-alarm rate.
+
+\textbf{Who answers what.} Yousif: design, data cleaning, pipeline, experiments, thresholds, ablation and error
+analysis, the demo app. Sayed: related work, Isolation Forest baseline, significance tests, ethics, conclusions.
+Ahmed: motivation, problem statement, objectives, methodology overview. Everyone should be able to give the pitch
+and answer Part~4 numbers.
+
+%=====================================================================
+\section{Panel-by-panel walkthrough}
+
+\subsection*{Panel 1: Motivation and Problem}
+\begin{saybox}
+``ML detectors score 98\%+ on this dataset, but only when every attack family was already in training. Attackers
+change tools, so a detector that only memorised known attacks gives false confidence. And the opposite error
+matters too: every normal flow flagged is an alert an analyst has to clear. So we measure both missed attacks
+and false alarms.''
+\end{saybox}
+\begin{whybox}
+Accuracy is misleading here for two reasons. The test set is 55\% attacks, so accuracy mixes the two error types;
+and in practice the costs differ: a missed attack lets an intrusion continue, a false alarm costs analyst time.
+That is why our main metrics are \textbf{recall} (share of attacks caught) and \textbf{FPR} (share of normal flows
+wrongly flagged).
+\end{whybox}
+
+\subsection*{Panel 2: Research Question and Objectives}
+\begin{saybox}
+``Can a supervised detector trained on known attack families flag an unseen family as malicious, and how far
+does it fall from the conventional test? We leave each of the 9 categories out in turn, compare an LR baseline
+with RF and XGBoost, compare per-category recall seen versus held out together with FPR, and explain the misses.''
+\end{saybox}
+\begin{whybox}
+\begin{itemize}
+\item \textbf{LOACO} (leave one attack category out) is the standard controlled way to simulate novelty with a
+labelled dataset: the model truly never sees that family's rows during training, tuning or threshold choice.
+\item \textbf{Binary target (normal vs attack).} A detector cannot name a family it has never seen, so the
+useful question is only ``does it raise an alarm?''. \texttt{attack\_cat} is used only to build the holdouts.
+\item \textbf{Per category, not just an average.} The average hides the one family that fails (see Panel~7).
+\end{itemize}
+\end{whybox}
+
+\subsection*{Panel 3: Related Work}
+\begin{saybox}
+``Most studies are closed set: 98.67\% with RF, 98.43\% on the official split. Two studies held families out:
+Sarhan et al.\ found most families still detected but Fuzzers only 15--20\%; Uddin et al.\ saw accuracy fall from
+95\% to 54\% when removing up to seven families. Nobody compared, on the official partitions, each family's
+held-out recall with its seen recall and the false-alarm rate for LR, RF and XGBoost. That is our gap.''
+\end{saybox}
+\begin{whybox}
+We took the \emph{models} from the closed-set literature (RF and XGBoost led, LR was weakest, Ajagbe et al.) and
+the \emph{protocol} from the holdout literature (Sarhan et al.). We then tested whether Fuzzers is again the hard
+case on the official split. It is, which independently confirms Sarhan's result with different models and data
+handling.
+\end{whybox}
+\begin{qabox}
+\Q{How is your work different from Sarhan et al.?}
+\A They used cross-validation on the full 2.5M-record corpus and RF/MLP. We use the official train/test
+partitions, add LR and XGBoost, report each family's held-out recall next to its seen recall \emph{and} the FPR,
+repeat over 10 seeds, and add duplicate, shortcut and threshold audits.
+\end{qabox}
+
+\subsection*{Panel 4: Dataset and Exploration}
+\begin{saybox}
+``UNSW-NB15 was generated in the UNSW Canberra cyber range: real normal traffic mixed with synthetic attacks.
+We use the official partitions: 175,341 training and 82,332 test flows, 42 flow features, 9 attack families.
+Exploration found big quality problems: 38.6\% of training rows are exact duplicates, 10.4\% of test rows also
+appear in training, 940 rows have the same features but opposite labels. No missing values.
+
+The figure shows the most important finding: source TTL = 254 marks 87\% of training attacks, but also 41\% of
+normal test flows, against 20\% of normal training flows. That is a testbed artefact that later explains most
+false alarms.''
+\end{saybox}
+\begin{whybox}
+\begin{itemize}
+\item \textbf{Official partitions, not a random split.} With 38.6\% duplicates, a random split puts identical rows
+on both sides and inflates scores. The official split is also what the literature uses, so results are comparable.
+\item \textbf{TTL (time-to-live)} is set by the sender's operating system and decreases at each router hop. In a
+testbed, the attacker machines share one configuration, so TTL identifies the \emph{machine}, not the
+\emph{behaviour}. A model can learn this shortcut. We tested that in the ablation (Panel~10).
+\end{itemize}
+\end{whybox}
+\begin{qabox}
+\Q{What are the nine families?}
+\A Generic (attacks against block ciphers, works on all ciphers), Exploits (known vulnerabilities), Fuzzers
+(sending random input to crash a program or service), DoS, Reconnaissance (scanning and probing), Analysis (port
+scans, spam, HTML file penetration), Backdoor (bypassing authentication), Shellcode (small payload code), Worms
+(self-replicating). Test sizes range from 18,871 Generic to 44 Worms.
+\Q{Why are there duplicates?}
+\A Flow records are summaries; many short attack flows (Generic, DoS) produce the same feature vector. Generic is
+89.5\% duplicated, DoS 69\%.
+\end{qabox}
+
+\subsection*{Panel 5: Data Preparation and Features}
+\begin{saybox}
+``We cleaned only the training data: removed 67,601 duplicates and 458 conflicting rows, leaving 107,282 rows.
+The test set is untouched. We dropped \texttt{is\_ftp\_login}, which is mis-coded, engineered four features, pruned
+near-identical pairs, log-transformed skewed features, standardised, and one-hot encoded the categorical ones.
+All of these steps are fit inside each training fold, so the test set never leaks into preprocessing.''
+\end{saybox}
+\begin{whybox}
+\begin{itemize}
+\item \textbf{Duplicates removed from training only.} They over-weight Generic and DoS and let CV folds share rows,
+which inflates CV scores. The test set is left as published so it stays comparable with other studies.
+\item \textbf{Conflicting rows removed.} The same feature vector with both labels is noise no model can learn.
+\item \textbf{\texttt{is\_ftp\_login}} should be binary but takes values 0, 1, 2, 4 and is perfectly correlated
+($r=1.00$) with \texttt{ct\_ftp\_cmd}, so it adds nothing.
+\item \textbf{Engineered features:} log byte ratio, log packet ratio (between the two directions), bytes per packet,
+and a no-response flag ($\mathit{dpkts}=0$). Attacks are mostly short one-way bursts, so direction ratios capture
+that. The packet ratio alone has AUC 0.767 against 0.669 for raw \texttt{dbytes}.
+\item \textbf{Pruning $|r|>0.95$:} 12 pairs carry the same information; dropping one of each stabilises LR.
+\item \textbf{$\log(1+x)$ for skew $>1$:} 34 of 39 numeric features are heavily right-skewed (floods, large
+transfers). Logging reduces the pull of extreme values without deleting them. Outliers are real traffic, so kept.
+\item \textbf{One-hot with a 100-row minimum:} \texttt{proto} has 133 values; rare ones go into an
+``infrequent'' column, as do test values never seen in training.
+\item \textbf{Fit inside folds (no leakage):} the scaler, pruning, encoder and so on are learned from training rows
+of each fold only. If we scaled using the whole data, statistics of the test set would reach the model.
+\end{itemize}
+\end{whybox}
+\begin{qabox}
+\Q{Why not oversample (SMOTE) the rare families?}
+\A Synthetic attacks can only be built from families the model already sees; they say nothing about an unseen
+family. We use class weights instead.
+\Q{Why keep outliers?}
+\A The 1.5$\times$IQR rule flags 13--22\% of byte values, but these are real floods and transfers, which are exactly
+what we want to detect. The log transform limits their influence.
+\end{qabox}
+
+\subsection*{Panel 6: Methodology and Experimental Setup}
+\begin{saybox}
+``Three models. LR is the linear, interpretable baseline. RF and XGBoost are the non-linear models that led
+closed-set comparisons. Each is tuned by 3-fold cross-validation on F1, inside its own training data.
+
+E1 trains on all categories and tests on the full test set. E2 removes category C from training and tests on the
+37,000 normal test flows plus all test flows of C. Nine runs per model. We report recall, FPR, precision, F1,
+ROC-AUC and AP, with 95\% Wilson intervals. Everything was repeated with 10 seeds: 300 tuned runs, plus McNemar and
+bootstrap tests.''
+\end{saybox}
+\begin{whybox}
+\begin{itemize}
+\item \textbf{Why these models.} LR gives a lower reference and shows whether non-linearity helps. RF and XGBoost
+handle skewed, mixed tabular data without distribution assumptions and are fast.
+\item \textbf{Small grids} (LR: $C\in\{0.1,1,10\}$; RF depth none or 18; XGBoost depth 4 or 6) because the
+question is generalisation to unseen families, not squeezing the last 0.1\% from E1.
+\item \textbf{Tuning on F1 inside the run's training data} means the held-out family is never seen during tuning.
+\item \textbf{E2 test = normal + C only.} Recall on C is then clean, and FPR is measured on the same 37,000
+normal flows as in E1, so the numbers line up.
+\item \textbf{Generalisation gap} for C = its E1 recall minus its E2 recall for the same model.
+\item \textbf{Wilson intervals} instead of $\hat p \pm 1.96\,\mathrm{SE}$: when recall is near 1 or $n$ is small
+(Worms, $n=44$), the normal approximation gives a zero-width or $>1$ interval. Wilson stays inside $[0,1]$.
+\item \textbf{McNemar} compares two models on the \emph{same} test rows: it counts rows one model gets right and the
+other wrong. That is the right paired test for classifiers.
+\item \textbf{10 seeds} check that conclusions do not depend on the random state of CV, trees or subsampling.
+\end{itemize}
+\end{whybox}
+\begin{qabox}
+\Q{Why 37,000 normal flows?} \A That is every normal flow in the official test set.
+\Q{Why not include the other attack families in the E2 test set?}
+\A They were seen in training, so they would mix ``seen'' performance into the number we want to isolate.
+\Q{Is the held-out family really unseen?}
+\A Its label is unseen. Some of its rows have identical twins in training under another label (10.7\% on average,
+48.9\% for DoS). We measured this and removed those rows in an audit: recall barely changes (Panel~10).
+\end{qabox}
+
+\subsection*{Panel 7: Results: Seen vs. Unseen Attack Families}
+\begin{saybox}
+``On the conventional test all three models catch 98--99\% of attacks. XGBoost is best: F1 0.901, about 0.008
+above RF, significant with McNemar $p<10^{-6}$. But false alarms are high: 9,199 to 12,412 of the 37,000 normal flows.
+
+In E2, 8 of 9 families are still detected at 0.90 or more when unseen. The exception is Fuzzers: 0.90--0.92 when
+seen, 0.417--0.489 when held out. And the ranking flips: LR 0.489, RF 0.465, XGBoost 0.417. The best E1 model is the
+worst on the hardest unseen family. Mean held-out recall is 0.909, 0.933, 0.930, and the gap to E1 (0.055--0.067)
+comes mostly from Fuzzers. Over 10 seeds the largest per-category SD is 0.011, so this is not noise.''
+\end{saybox}
+\begin{whybox}
+\begin{itemize}
+\item \textbf{Why eight families generalise:} they share behaviour with other attack families (short, one-way,
+high-rate bursts, attack-like TTL). The model learned ``attack-like'' behaviour, not one family's fingerprint.
+\item \textbf{Why the ranking flips (our interpretation):} XGBoost fits the seen attack patterns most tightly; LR's
+smoother linear boundary extrapolates a little further. It is still only about half of Fuzzers for every model.
+\item \textbf{Why the poster says ``not explained by duplicates'':} on held-out flows with no exact twin in
+training, XGBoost recall is 0.925 versus 0.928 overall.
+\end{itemize}
+\end{whybox}
+\begin{qabox}
+\Q{Why is your E1 accuracy (0.84--0.88) lower than the 98\% in papers?}
+\A Three reasons. We train on de-duplicated data and test on the untouched official test set, not a random split of
+pooled data. The test set has a shift: many normal test flows carry attack-like TTL, which produces the false
+alarms. And we use threshold 0.5 without tuning on the test set. Our recall (0.98--0.99) matches the literature;
+our false-alarm rate is what lowers accuracy.
+\Q{Is the 0.008 F1 difference meaningful?}
+\A Statistically yes (McNemar $p<10^{-6}$, bootstrap CI $+0.006$ to $+0.009$). Practically it is small: it mostly
+shows up as fewer false alarms (FPR $-0.023$ vs RF).
+\Q{Worms is 1.000. Is that reliable?}
+\A All 44 are caught, but with $n=44$ the 95\% Wilson interval still goes down to 0.920. Small families are uncertain.
+\Q{Why does FPR fall when Fuzzers is held out?}
+\A FPR drops to 0.06--0.17. Fuzzers are the training attacks that look most like normal sessions; without them the
+boundary moves away from normal traffic, so fewer normal flows \emph{and} fewer Fuzzers are flagged.
+\end{qabox}
+
+\subsection*{Panel 8: False Alarms and Operating Thresholds}
+\begin{saybox}
+``At threshold 0.5, 9,199 to 12,412 normal test flows are flagged: FPR 0.249 to 0.335. 85--89\% of false alarms are
+normal flows with sttl = 254, a group twice as common in test as in training. Removing TTL does not lower FPR,
+so those flows look attack-like in other features too.
+
+If we choose the threshold on training-only validation data so that FPR $\le$ 1\%, XGBoost falls to FPR 0.027, 1,013
+alarms, at recall 0.893. But the cost falls on unseen attacks: mean held-out recall drops from 0.928 to 0.799, and
+Fuzzers to 0.314. And at a realistic 1\% attack base rate, fewer than 4\% of default-threshold alerts would be real.''
+\end{saybox}
+\begin{whybox}
+\begin{itemize}
+\item \textbf{Threshold chosen without the test set.} We hold back 20\% of training rows (stratified), pick the
+lowest threshold with validation FPR $\le 1\%$, and apply it to the test set. Using the test set to pick it would
+be leakage.
+\item \textbf{Why the test FPR (0.027--0.040) is above the 1\% target:} validation rows come from the de-duplicated
+training partition, which has half as many normal sttl = 254 flows as the test set. Validation understates test FPR
+(XGBoost: 8.0\% on validation vs 24.9\% on test at 0.5).
+\item \textbf{Base-rate calculation:} precision $= \dfrac{0.986\times0.01}{0.986\times0.01+0.249\times0.99}\approx
+3.8\%$ for XGBoost; lower for RF and LR. So in a real network, where attacks are rare, alerts would be mostly false.
+\end{itemize}
+\end{whybox}
+\begin{qabox}
+\Q{So which threshold should be used?}
+\A It depends on the team's alert budget. Our point is that the threshold must be reported with the result, and
+chosen without the test set. Lowering false alarms always costs some unseen-attack recall.
+\Q{Why are the threshold-table numbers slightly different from E1 (e.g.\ 9,126 vs 9,199 alarms)?}
+\A For the threshold study models are refit on 80\% of training (20\% is held back for validation).
+\end{qabox}
+
+\subsection*{Panel 9: Why Fuzzers Is Missed}
+\begin{saybox}
+``We compared Fuzzers flows XGBoost misses with those it detects and with normal traffic. TTL does not separate them:
+about 100\% of both carry sttl = 254. Behaviour does: 73\% of missed flows get a server reply, against 44\% of detected
+ones and 83\% of normal. Missed ones are longer and slower, like normal sessions; detected ones are short, one-way,
+very fast bursts like the training attacks. 59\% of held-out Fuzzers have a \emph{normal} flow as their nearest
+training neighbour; for every other family it is at most 11.3\%. XGBoost misses 85\% of those. So these flows look
+like normal traffic in the features, and no classifier we tried recovers them.''
+\end{saybox}
+\begin{whybox}
+\begin{itemize}
+\item \textbf{Nearest neighbour} is computed in the standardised log feature space (Euclidean distance) against the
+training rows of the held-out run. If the closest training row is normal, the model has no reason to call it attack.
+\item \textbf{The conclusion is about the features, not the model:} all three models, the TTL ablation and a
+normal-only anomaly detector all fail on the same flows (2,204 of the 2,228 flows missed by all three models are
+Fuzzers).
+\item \textbf{Matched false-alarm diagnostic (report, not poster):} if we lower the Fuzzers-held-out threshold
+until it flags as many normal flows as E1 does, Fuzzers recall rises to 0.79--0.88. So part of the loss is the
+operating point. But that needs a 25--34\% FPR, which is unusable, and that threshold uses test normals, so it is a
+diagnostic only.
+\end{itemize}
+\end{whybox}
+\begin{qabox}
+\Q{What would detect these Fuzzers flows?}
+\A Session-level features (did the handshake complete, timing between flows of the same host), payload-aware
+inspection or signatures, or analyst review. Per-flow statistics alone carry little signal.
+\Q{Is ``no classifier recovers them'' too strong?}
+\A It is what we observed for LR, RF, XGBoost, the ablation variants and Isolation Forest at practical thresholds.
+We do not claim no possible model could; we claim these 42 flow statistics separate them poorly.
+\end{qabox}
+
+\subsection*{Panel 10: Robustness Checks}
+\begin{saybox}
+``We checked six things. Ten seeds: per-category SD $\le 0.011$. Removing duplicates and near-duplicates: XGBoost
+held-out recall moves only from 0.928 to 0.925/0.924. Removing TTL and protocol: RF/XGBoost E1 FPR within 0.004, but
+LR's held-out Generic collapses to 0.323. No engineered features: every metric within 0.011. Isolation Forest
+trained only on normal traffic: FPR 0.016 but recall 0.398 and Fuzzers 0.143. Speed: training 1.3--8.4 s, prediction
+0.6--4.2 microseconds per flow, so speed does not decide between models.''
+\end{saybox}
+\begin{whybox}
+\begin{itemize}
+\item \textbf{Duplicate audit:} answers ``are the easy families easy only because their rows are in training under
+another label?'' No.
+\item \textbf{Shortcut ablation:} answers ``is the model just reading TTL?'' For trees no; they find equivalent
+signals. LR depends on TTL more. We removed \texttt{proto} entirely because dropping just the rare-protocol column
+leaves the information (an all-zero pattern still identifies it).
+\item \textbf{Isolation Forest} sees no attacks at all, so every family is ``unseen''. It tests whether anomaly
+detection rescues Fuzzers. It does not; even combined with XGBoost (OR), Fuzzers only goes 0.417 $\to$ 0.426.
+\item \textbf{Engineered-feature ablation} shows the four features help single-feature separation but the trees
+can rebuild that information from raw fields.
+\end{itemize}
+\end{whybox}
+
+\subsection*{Panel 11: Ethical Considerations}
+\begin{saybox}
+``The data is public, cited, generated in a testbed, and holds flow statistics only: no payloads or personal data.
+Rare families have wide intervals, and normal hosts with attack-like TTL draw most alarms, so on a real network some
+devices could be flagged again and again. A miss lets an intrusion continue; false alarms cause fatigue. These
+models should support analysts, never auto-block. We never used the test set for tuning, chose thresholds on
+training data, published audits and code.''
+\end{saybox}
+\begin{qabox}
+\Q{Is there bias in a network dataset without people?}
+\A Yes, against traffic types. Normal flows from systems whose TTL looks like the attack machines get flagged far
+more (54--70\% vs 4.5--8.6\% for other normal flows). In a real network that would fall on particular hosts or
+operating systems.
+\end{qabox}
+
+\subsection*{Panel 12: Conclusions and Future Work}
+\begin{saybox}
+``Trust supervised detectors for unseen attacks that behave like known ones: 8 of 9 families. Do not rely on them
+for attacks that imitate normal sessions like Fuzzers: add session-level checks, signatures or analyst review. Set
+thresholds for your alert budget and choose models on held-out recall plus FPR, not E1 accuracy. Limits: one
+benchmark, label-based holdout, train--test shift. Next: session-level features, score fusion, a second dataset with
+a temporal split, calibrated thresholds.''
+\end{saybox}
+
+\subsection*{Panel 13: Team Contributions \quad Panel 14: References}
+Each member describes their own row. Point to the QR code for code, data checks, report and the Streamlit demo
+(retrains any E1 or E2 model in seconds and reproduces the stored scores exactly).
+
+%=====================================================================
+\section{How to read each figure}
+
+\subsection*{Fig.~1: Source TTL by partition (Panel 4)}
+\begin{center}\includegraphics[width=0.75\linewidth]{fig05_sttl_shift.png}\end{center}
+Share of flows with each TTL value, split by partition and class. Point at the normal test bar for 254: 41\% versus
+20.1\% in normal training. Message: the cue that marks attacks in training is common in normal test traffic, so test
+false alarms rise.
+
+\subsection*{Fig.~2: Workflow (Panel 6)}
+\begin{center}\includegraphics[width=\linewidth]{fig01_workflow.png}\end{center}
+Top row, left to right: the official partitions $\to$ verify (shape, counts, SHA-256) and clean the training data
+$\to$ the fold-local pipeline $\to$ the three models $\to$ 3-fold CV grid search on F1. The bottom row shows the
+three ways that tuned setup is used: E1 (train on Normal plus all 9 families, test on the full set), E2 (train on
+Normal plus 8 families, test on Normal plus the held-out one, 9 runs per model) and the extra analyses. Point to
+the line on top: test labels are used only for final scoring.
+
+\subsection*{Fig.~3: Held-out recall by category (Panel 7)}
+\begin{center}\includegraphics[width=0.85\linewidth]{fig10_e2_recall_by_category.png}\end{center}
+Bars are mean E2 recall over 10 seeds per model; whiskers are min to max over seeds (tiny, so seeds do not matter).
+Black ticks are recall for the same family when it \emph{is} in training (E1). The distance between a bar and its tick
+is the generalisation gap. Point at Fuzzers: the only family where bars fall far below the ticks, and XGBoost's bar
+is the lowest.
+
+\subsection*{Fig.~4: ROC with operating points (Panel 8)}
+\begin{center}\includegraphics[width=0.7\linewidth]{p_threshold_roc.png}\end{center}
+Each curve shows recall against FPR as the threshold moves; the x-axis is log scale so the low-FPR region is visible.
+Circles are threshold 0.5 (top right: high recall, FPR 0.25--0.34). Squares are the training-chosen ``FPR $\le$ 1\%''
+thresholds (FPR around 0.03, recall 0.79--0.89). XGBoost's curve is highest across the range, which is why it is
+best on E1.
+
+\subsection*{Fig.~5: Missed vs detected Fuzzers (Panel 9)}
+\begin{center}\includegraphics[width=0.7\linewidth]{p_fuzzers_2x2.png}\end{center}
+Orange = Fuzzers XGBoost missed, green = detected, blue = normal test. Top left: TTL is 254 for all Fuzzers, so it
+cannot separate missed from detected. Top right: missed flows get a server reply about as often as normal flows.
+Bottom panels are ECDFs (the curve at $x$ is the share of flows with a value $\le x$). Detected flows jump at very
+high packet rates ($10^5$/s) and zero duration; missed flows sit at normal-like rates and durations near 1 s.
+
+%=====================================================================
+\section{Numbers sheet}
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+E1 (seed 42, $t=0.5$) & LR & RF & XGBoost \\
+\midrule
+Recall & 0.980 & 0.986 & 0.986 \\
+FPR & 0.335 & 0.271 & 0.249 \\
+Precision & 0.782 & 0.817 & 0.829 \\
+F1 & 0.870 & 0.893 & 0.901 \\
+Accuracy & 0.838 & 0.870 & 0.881 \\
+ROC-AUC & 0.965 & 0.979 & 0.985 \\
+False alarms (of 37,000) & 12,412 & 10,033 & 9,199 \\
+Missed attacks (of 45,332) & 899 & 642 & 639 \\
+\midrule
+E2 mean held-out recall (10 seeds) & 0.909 & 0.933 & 0.930 \\
+Gap E1 $-$ E2 & 0.067 & 0.055 & 0.057 \\
+Held-out Fuzzers recall (seed 42) & 0.489 & 0.465 & 0.417 \\
+Fuzzers recall when seen (E1) & 0.915 & 0.903 & 0.908 \\
+FPR with Fuzzers held out & 0.170 & 0.062 & 0.076 \\
+\midrule
+Threshold for val.\ FPR $\le$ 1\% & 0.920 & 0.890 & 0.893 \\
+Test FPR / alarms at that threshold & 0.028 / 1,019 & 0.040 / 1,466 & 0.027 / 1,013 \\
+Recall at that threshold & 0.792 & 0.875 & 0.893 \\
+Mean held-out recall at that threshold & 0.577 & 0.699 & 0.799 \\
+\midrule
+Train time (1 thread) & 1.3 s & 8.4 s & 1.4 s \\
+Prediction per flow & 0.6 $\mu$s & 4.2 $\mu$s & 1.3 $\mu$s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Held-out recall & Gen. & Expl. & Fuzz. & DoS & Recon. & Anal. & Backd. & Shell. & Worms \\
+\midrule
+Test flows $n$ & 18,871 & 11,132 & 6,062 & 4,089 & 3,496 & 677 & 583 & 378 & 44 \\
+LR & 0.910 & 0.908 & 0.489 & 0.979 & 0.992 & 0.928 & 0.991 & 0.987 & 1.000 \\
+RF & 0.999 & 0.978 & 0.465 & 0.998 & 0.980 & 0.982 & 1.000 & 0.992 & 1.000 \\
+XGBoost & 1.000 & 0.988 & 0.417 & 0.997 & 0.999 & 0.960 & 1.000 & 0.992 & 1.000 \\
+Exact twin in training & 0.1\% & 16.2\% & 4.1\% & 48.9\% & 7.5\% & 18.5\% & 0.7\% & 0.0\% & 0.0\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Data:} 175,341 train / 82,332 test; 38.6\% train duplicates (67,601); 458 conflicting rows removed; 107,282
+clean training rows; 10.4\% test rows seen in training; 42 features (39 numeric, 3 categorical); 87\% of training
+attacks and 41\% of normal test flows (20.1\% normal train) have sttl = 254. \textbf{Study:} 10 seeds $\times$ 3 models
+$\times$ 10 runs (1 E1 + 9 E2) = 300 tuned runs.
+
+%=====================================================================
+\section{Harder questions}
+
+\Q{Isn't this just zero-day detection? Why not call it that?}
+\A No. A held-out label on one benchmark is a proxy for novelty. A real zero-day differs in time, network, tools and
+campaign. That is why the poster says ``a benchmark proxy for novelty, not a deployed zero-day detector''.
+
+\Q{Why not deep learning?}
+\A Our question is about generalisation to unseen families, not peak accuracy. Tree ensembles are the strongest
+standard models on tabular flow data, and Sarhan et al.\ found an MLP also fails on Fuzzers. The Fuzzers failure comes
+from the features: the missed flows have normal nearest neighbours, so a bigger model on the same features is
+unlikely to help.
+
+\Q{Why not multi-class classification?}
+\A A model cannot predict a class name it has never seen. The operational question is only ``alarm or not'', so
+the target is binary.
+
+\Q{Why F1 for tuning instead of accuracy or AUC?}
+\A F1 balances precision and recall and is not dominated by the majority class. AUC ignores the threshold we actually
+use.
+
+\Q{How do you know there is no leakage?}
+\A Preprocessing is inside the pipeline and fit per fold; a unit test checks it. \texttt{label} and
+\texttt{attack\_cat} never enter the model (another test). Thresholds come from training validation. The test set is
+scored once per run. File hashes are checked before every run.
+
+\Q{Why does XGBoost do best on E1 but worst on Fuzzers? Doesn't that contradict ``better model''?}
+\A It shows E1 ranks models on seen attacks only. A model that fits seen patterns more tightly can extrapolate less to a
+family that behaves differently. That is why we recommend choosing on held-out recall plus FPR.
+
+\Q{Your FPR is huge. Is the model broken?}
+\A No. On the training-side validation split XGBoost's FPR is 8\% at threshold 0.5. The test FPR is high because many
+normal test flows look attack-like (TTL 254 and other features). 85--89\% of false alarms are in that group. It is a
+train--test shift in the benchmark.
+
+\Q{If you remove TTL, why doesn't FPR drop?}
+\A Because those normal flows also look like attacks in other correlated features; the trees just use those instead.
+That tells us the shift is broader than one column.
+
+\Q{Could you just lower the threshold for Fuzzers?}
+\A At a matched false-alarm rate (FPR 0.25--0.34) Fuzzers recall reaches 0.79--0.88, so part of the miss is the
+operating point. But you can't pick a threshold per unknown family, and a quarter of normal traffic alerting is
+unusable. With a practical 1\% target, Fuzzers recall falls to 0.23--0.38.
+
+\Q{Why only 10 seeds? Why these seeds?}
+\A The SDs are already tiny ($\le 0.011$), so more seeds would not change conclusions. Seeds were fixed in advance
+(42, 7, 21, 1--6, 8) to avoid picking favourable ones. LR has SD 0 because it is deterministic once $C$ is chosen.
+
+\Q{Why use Wilson intervals rather than seed spread?}
+\A They measure different things. Wilson covers sampling uncertainty from the finite number of test flows; seed spread
+covers training randomness. We report both.
+
+\Q{What is permutation importance and what did it show?}
+\A Shuffle one feature on validation data and measure how much the score drops. \texttt{sttl} dominates for RF and
+XGBoost; \texttt{dttl}, \texttt{state}, \texttt{proto} for LR. It shows association with the label, not cause.
+
+\Q{What changed from the proposal?}
+\A Question, target, models and E1/E2 design are unchanged. Added: duplicate cleaning, overlap audits, TTL/protocol
+ablation, training-only thresholds, 10 seeds, significance tests, the anomaly baseline. Dropped: a temporal test
+(no usable time metadata) and RF impurity importance (replaced by permutation importance for all models).
+
+\Q{Can I reproduce this?}
+\A Yes. Clone the repo (QR code), install \texttt{requirements-lock.txt}, run \texttt{python reproduce\_all.py}. It runs
+the unit tests and rebuilds all results and figures in about an hour on a laptop. The Streamlit demo in \texttt{app/}
+retrains any model in seconds.
+
+\Q{What would you do with more time?}
+\A Session- and host-level features for Fuzzers-like traffic; repeat on a second dataset (NetFlow versions) with a
+temporal split; hold out clusters of similar flows instead of labels; calibrate scores so a training-chosen
+threshold gives the intended FPR on new traffic.
+
+%=====================================================================
+\section{Glossary}
+\begin{description}[leftmargin=0pt,itemsep=2pt]
+\item[Flow] A summary record of packets between two endpoints (bytes, packets, duration, TTL, protocol, state...).
+\item[Recall (detection rate)] Attacks flagged $\div$ all attacks. In E2 it is measured on the held-out family only.
+\item[FPR] Normal flows flagged $\div$ all normal flows (37,000 in test). Drives analyst workload.
+\item[Precision] Flagged flows that are really attacks. Depends on how common attacks are (base rate).
+\item[F1] Harmonic mean of precision and recall.
+\item[ROC-AUC] Probability a random attack scores higher than a random normal flow; threshold-free.
+\item[AP] Average precision: area under the precision--recall curve.
+\item[Threshold $t$] Score above which a flow is called an attack; default 0.5.
+\item[E1 / E2 / LOACO] Conventional test / leave-one-attack-category-out test.
+\item[Generalisation gap] E1 recall minus E2 recall for the same family and model.
+\item[Wilson interval] Confidence interval for a proportion that stays within $[0,1]$ and works for small $n$.
+\item[McNemar's test] Paired test of two classifiers on the same rows, using only rows where they disagree.
+\item[Bootstrap CI] Resample the test rows 1,000 times and take the middle 95\% of the metric difference.
+\item[Cross-validation (3-fold, stratified)] Split training into 3 parts with the same class mix; train on 2, score
+on 1, rotate.
+\item[One-hot encoding] One 0/1 column per category value.
+\item[Isolation Forest] Anomaly detector that isolates unusual points with random splits; trained here on normal only.
+\item[TTL] Time-to-live: a packet hop counter whose starting value depends on the sender's OS. In this testbed it
+reveals attacker machines.
+\item[ECDF] Empirical cumulative distribution: share of flows with value $\le x$.
+\end{description}
+
+\end{document}
